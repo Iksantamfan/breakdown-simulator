@@ -1,0 +1,61 @@
+*{box-sizing:border-box}
+:root{--y:#ffd019;--k:#101113;--dark:#101113f5}
+body{background:#191a1c;color:white;margin:0;font:16px Arial,sans-serif}
+main{max-width:1440px;margin:auto;container-type:inline-size}
+section{position:relative;background:linear-gradient(transparent 75%,#0007),url(bengkel.png) center/cover;aspect-ratio:1672/941;font-size:1.7cqw;font-weight:600}
+.mission,.label,.tray,footer,.line{position:absolute}
+.mission,.label,.tray,.tools>div,.action{background:var(--dark);box-shadow:0 .25cqw .7cqw #0005}
+.mission{left:2.3%;top:5%;width:28%;padding:1.4cqw}
+strong{display:block;letter-spacing:.09em;font-size:1.36cqw;color:var(--y)}
+h1{margin:.7cqw 0;font-size:2.85cqw;letter-spacing:-.045em}
+.mission div,.tray{display:flex;justify-content:space-between;align-items:center}
+b{color:var(--y)}
+aside{display:flex;gap:.4cqw;margin-top:1cqw}
+i{flex:1;background:#575858;height:.35cqw}
+svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.2}
+.line{width:100%;inset:0;color:var(--y);stroke-width:4;filter:drop-shadow(0 1px 2px #111)}
+.label{left:72%;top:35.175%;transform:translateY(-50%);padding:1cqw 1.25cqw;white-space:nowrap}
+.label b{margin-left:.65cqw}
+.tray{top:63%;left:6%;font-size:1.35cqw;padding:.5cqw .9cqw;gap:1cqw;border-radius:.35cqw}
+footer{bottom:3%;left:2.3%;right:2.3%;display:flex;align-items:center;justify-content:space-between}
+.tools{display:flex;gap:.7cqw}
+.tools>div,.action{display:flex;align-items:center;justify-content:center}
+.tools>div{height:7cqw;width:10cqw;flex-direction:column;gap:.25cqw;font-size:1.42cqw;border:.12cqw solid #ffffff54;border-radius:.5cqw}
+.tools svg,.action svg{width:3.5cqw;height:3.5cqw}
+.tools>div:first-child{color:var(--y);border:.25cqw solid; background:#191810}
+.action{gap:1cqw;font-size:2.45cqw;font-weight:1000;letter-spacing:-.035em;background:var(--y);color:#101113;height:7cqw;width:27cqw}
+small{display:none}
+.a .mission,.a .label{border-left:.48cqw solid var(--y);clip-path:polygon(0 0,100% 0,100% calc(100% - 1.3cqw),calc(100% - 1.3cqw) 100%,0 100%)}
+.a strong,.a .action,.a h1{font-style:italic;font-weight:1000}
+.a .action{clip-path:polygon(6% 0,100% 0,100% 77%,94% 100%,0 100%,0 23%);border-bottom:.4cqw solid #d99c04}
+.b .mission{border-radius:1.6cqw;width:25%;font-size:1.52cqw;background:#0a0b0ded}
+.b h1{font-size:2.2cqw}
+.b aside,.b .tools span{display:none}
+.b .label,.b .tray,.b .action,.b .tools>div{border-radius:9cqw}
+.b .label{padding:.55cqw .55cqw .55cqw 1.35cqw}
+.b .label b{display:inline-block;padding:.6cqw 1cqw;border-radius:5cqw;background:var(--y);color:black}
+.b .tools{margin-left:27cqw;gap:1.15cqw;position:relative}
+.b .tools>div{width:6.9cqw;height:6.9cqw}
+.b .tools>div:first-child span{display:block;position:absolute;bottom:110%;left:-1cqw;background:var(--k);padding:.45cqw .85cqw;border-radius:4cqw}
+.b .action{width:24cqw;font-size:2.1cqw}
+.c .mission{padding:0 0 1.2cqw;border:.13cqw solid #111}
+.c strong{background:var(--y);color:black;padding:.7cqw 1.4cqw;font:900 1.55cqw monospace}
+.c h1,.c .mission div,.c aside{margin-inline:1.4cqw}
+.c .mission b,.c .label b{font:700 1.8cqw monospace}
+.c .label{border-top:.25cqw solid var(--y)}
+.c .label b{display:block;margin:.4cqw 0 0;font-size:2.5cqw}
+.c footer{bottom:0;left:0;right:0;background:var(--k);height:8.25cqw;border-top:.2cqw solid #555}
+.c .tools{gap:0;height:100%}
+.c .tools>div{position:relative;flex-direction:row;width:18.5cqw;height:100%;border:none;box-shadow:none;border-radius:0;border-right:1px solid #444;gap:.7cqw;font-size:1.6cqw;padding-top:1.2cqw}
+.c .tools>div:first-child{background:#302a15;box-shadow:inset 0 .35cqw var(--y)}
+.c small{display:block;position:absolute;top:.65cqw;left:1cqw;font:1.2cqw monospace}
+.c .action{width:26%;height:100%;font-size:2.15cqw}
+header,nav{display:flex;align-items:center;gap:8px}
+header{margin:20px 3% 10px;justify-content:space-between}
+h2{margin:0;font-size:clamp(17px,2cqw,28px)}
+a{padding:9px 12px;color:white;border:1px solid #555;text-decoration:none;font-size:14px;border-radius:5px}
+a:hover{border-color:var(--y)}
+a[aria-current]{background:var(--y);color:black;font-weight:700}
+p{margin:0 3% 24px;color:#d3d4d5;line-height:1.5}
+@media(max-width:800px){nav span{display:none}}
+@media (min-aspect-ratio:16/9){main{max-width:min(1440px,177.68svh)}}
