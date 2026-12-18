@@ -4,9 +4,17 @@ Tahap 1 | Fondasi Android lanskap, Godot 4 dan GDScript
 
 ## Keputusan visual dan batas prototipe
 
-Iksan memilih B / Fokus Mesin. Kartu memakai Barlow Bold untuk judul dan Barlow SemiBold untuk keterangan. Black glass menandai komponen, alat terpilih dan aksi utama. Grey glass menampung misi, informasi, upgrade, toko dan papan quest. Shader memburamkan adegan di balik kartu dengan mipmap. Garis tersegmentasi menunjukkan langkah aktif. Label atas di menu upgrade menunjukkan syarat level mekanik. Indikator bawah membedakan level dasar 0 dan level maksimal 1. Meja, jendela, lemari merah, lampu dan jam dibuat dari primitif Godot tanpa gambar latar. Kayu memakai shader prosedural. Logam, enamel dan plastik dibedakan oleh metalik dan kekasaran material PBR. Peta normal detail masih direncanakan.
+Iksan memilih B / Fokus Mesin. Kartu memakai Barlow Bold untuk judul dan Barlow SemiBold untuk keterangan. Black glass menandai komponen, alat terpilih dan aksi utama. Grey glass menampung misi, informasi, upgrade, toko dan papan quest. Shader memburamkan adegan di balik kartu dengan mipmap. Garis tersegmentasi menunjukkan langkah aktif. Label atas di menu upgrade menunjukkan syarat level mekanik. Indikator bawah membedakan level dasar 0 dan level maksimal 1. Meja, jendela, lemari merah, lampu dan jam dibuat dari primitif Godot tanpa gambar latar. Kayu memakai shader prosedural. Logam, enamel dan plastik dibedakan oleh metalik dan kekasaran material PBR. Peta normal prosedural memberi tekstur halus pada logam, enamel dan permukaan bengkel.
 
-Prototipe dimulai di meja. Kamera tetap menghadap objek sampai pemain menahan aksi. Kamera bergerak 0,48 detik menuju dudukan komponen dengan interpolasi sinus, lalu waktu kerja mulai dihitung. Lepas lebih awal untuk membatalkan. Setelah aksi, kamera kembali selama 0,55 detik. Mode gerak rendah membatasi perpindahan menjadi 18%. Tidak ada guncangan atau animasi menu. Selesai pesanan dan buka barang memakai teks dan bunyi, tanpa potongan kamera tambahan.
+## Revisi uji HP
+
+Target permainan lengkap adalah 50 barang dengan tantangan masing-masing dan lima level tempat bengkel. Papan berisi delapan contoh dari rancangan awal. Hanya jam weker memiliki model dan rantai aksi di tahap ini. Tingkatan tempat bengkel terpisah dari upgrade peralatan.
+
+Area 3D mengikuti rasio layar. HUD tetap berada di area aman. Sentuhan yang bergerak lebih dari 12 satuan sebelum 0,18 detik memulai orbit. Jika jari diam, kamera mendekat ke titik kerja dan waktu aksi dimulai. Tetap tahan untuk melanjutkan secara otomatis atau putar mengelilingi pusat sekrup untuk mengambil alih. Gerakan berlawanan arah mengurangi kemajuan. Pelepasan dini membatalkan aksi dan mengembalikan komponen.
+
+Tombol kamera menggilir FPP, Cinematic dan Third person. Perubahan mode memakai interpolasi sinus selama 0,62 detik. Zoom mengikuti jalur melengkung agar kamera dari arah belakang tidak menembus jam. Mode ringan mengurangi perubahan jarak. Cinematic mengikuti komponen besar dengan UI minimal. Third person menampilkan karakter di sisi meja dan membuka pandangan ke tangan saat zoom. Model mekanik menggunakan bentuk prosedural, sarung tangan kerja, lengan baju dan pelindung telinga.
+
+Obeng mengikuti sumbu lokal sekrup. Tang memegang tepian pelat dan jari bersarung menjepit muka jam. Tiga gir berada di atas pelat bertekstur dengan jembatan, spiral, bushing, kepala sekrup dan poros. Belakang jam memiliki dua pemutar, kisi dan penutup baterai. Suara memakai awal dan akhir halus, noise tersaring dan level lebih rendah. Klik mengikuti kemajuan putaran.
 
 Pesanan yang dapat diulang memakai dua sekrup depan PH1, muka jam yang diangkat dengan tangan dan sekrup poros PH0. Empat langkah berikutnya memasang kembali dalam urutan terbalik. Alat salah selama 1,25 detik merusak bagian. Pengganti seharga 16 Sekrup, atau ambil tugas sortir instan senilai 16 jika uang kurang. Komponen hilang dan pencarian di lantai masih rancangan.
 
@@ -35,7 +43,7 @@ Bagian berikut merupakan rancangan lanjutan. Prototipe sudah punya papan quest d
 
 1. Jelajahi bengkel. Temui pelanggan yang membawa barang rusak atau ambil pekerjaan di papan quest.
 2. Periksa barang di meja. Putar tampilan, ketuk komponen, lalu baca nama dan ukuran pada garis penunjuk.
-3. Pilih alat di bawah dan tahan **TAHAN LEPAS**. Lepaskan jari untuk berhenti. Baut masuk ke nampan logam, bagian besar masuk ke inventaris pekerjaan.
+3. Pilih alat di bawah dan tahan area kerja atau mulai putaran setelah zoom. Lepaskan jari untuk berhenti. Baut masuk ke nampan logam, bagian besar masuk ke inventaris pekerjaan.
 4. Periksa kondisi dan jumlah komponen. Cari bagian yang jatuh di sekitar meja atau beli pengganti di toko. Serahkan hasil setelah daftar komponen lengkap.
 5. Terima Sekrup, XP, bintang dan reputasi. Pajang miniatur barang di rak koleksi dan pilih pekerjaan berikutnya.
 

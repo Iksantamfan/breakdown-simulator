@@ -20,31 +20,34 @@ func _ready() -> void:
 	add_child(sun)
 	sun.rotation_degrees = Vector3(-48, -55, 0)
 	sun.light_color = Color("fff5e7")
-	sun.light_energy = 1.16
+	sun.light_energy = 0.96
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 14
-	sun.shadow_blur = 2.0
+	sun.shadow_blur = 2.6
+	sun.light_angular_distance = 1.4
+	var wall := group(self,"Dinding",Vector3(0,0,-4.65))
+	wall.scale = Vector3(1.45,1.5,1)
 	# Window frame and deep sill behind the worktop.
-	box(self, Vector3(0, 2, -4), Vector3(18, 10, 0.2), "536467")
+	box(wall, Vector3(0, 2, -4), Vector3(18, 10, 0.2), "536467")
 	for x in [-5.8, -4.4, -3.0, -1.6]:
 		for y in [1.05, 2.48, 3.91]:
-			box(self, Vector3(x, y, -3.85), Vector3(1.33, 1.35, 0.08), "e4f6ff")
+			box(wall, Vector3(x, y, -3.85), Vector3(1.33, 1.35, 0.08), "e4f6ff")
 	surfaces["e4f6ff"].shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	box(self, Vector3(-3.7, 0.3, -3.6), Vector3(5.9, 0.12, 0.65), INK)
+	box(wall, Vector3(-3.7, 0.3, -3.6), Vector3(5.9, 0.12, 0.65), INK)
 	# Tool wall and drawers.
-	box(self, Vector3(2, 2.45, -3.7), Vector3(4.5, 2.55, 0.2), "253337")
+	box(wall, Vector3(2, 2.45, -3.7), Vector3(4.5, 2.55, 0.2), "253337")
 	for i in range(8):
 		var x := 0.3 + i * 0.45
 		var h := 1.25 - i * 0.085
-		box(self, Vector3(x, 3.0-h/2, -3.52), Vector3(0.082,h,0.06), STEEL)
-		rim(self, Vector3(x,3.1,-3.52),0.11,0.04,STEEL)
-		disc(self, Vector3(x,3.1,-3.52),0.045,0.18,INK)
-		rim(self, Vector3(x,3.0-h,-3.52),0.085,0.036,STEEL)
-	box(self,Vector3(2.85,0,-2.85),Vector3(3.3,2.7,1.25),RED)
+		box(wall, Vector3(x, 3.0-h/2, -3.52), Vector3(0.082,h,0.06), STEEL)
+		rim(wall, Vector3(x,3.1,-3.52),0.11,0.04,STEEL)
+		disc(wall, Vector3(x,3.1,-3.52),0.045,0.18,INK)
+		rim(wall, Vector3(x,3.0-h,-3.52),0.085,0.036,STEEL)
+	box(wall,Vector3(2.85,0,-2.85),Vector3(3.3,2.7,1.25),RED)
 	for i in range(5):
 		var y := 1.07 - i*0.43
-		box(self,Vector3(2.85,y,-2.19),Vector3(3.1,0.38,0.1),"97291d")
-		box(self,Vector3(2.85,y+0.08,-2.09),Vector3(2.8,0.05,0.11),STEEL)
+		box(wall,Vector3(2.85,y,-2.19),Vector3(3.1,0.38,0.1),"97291d")
+		box(wall,Vector3(2.85,y+0.08,-2.09),Vector3(2.8,0.05,0.11),STEEL)
 	var wood := ShaderMaterial.new()
 	wood.shader = preload("res://game/wood.gdshader")
 	for i in range(10):
@@ -72,10 +75,37 @@ func _ready() -> void:
 	task.light_color = Color("ffd09a")
 	task.light_energy = 5
 	task.spot_range = 5
-	task.spot_angle = 43
+	task.spot_angle = 49
+	task.shadow_enabled = true
+	task.shadow_blur = 2.5
+	task.light_size = 0.085
+	var fill := OmniLight3D.new()
+	add_child(fill)
+	fill.position = Vector3(-1.85,2.56,1.48)
+	fill.light_color = Color("cce4ff")
+	fill.light_energy = 1.65
+	fill.omni_range = 6
+	room()
+	add_finish()
 
 func tray(p: Node3D) -> void:
 	box(p,Vector3.ZERO,Vector3(0.92,0.04,1.18),STEEL)
 	for side in [-1,1]:
 		box(p,Vector3(side*0.45,0.05,0),Vector3(0.03,0.12,1.18),STEEL)
 		box(p,Vector3(0,0.05,side*0.58),Vector3(0.92,0.12,0.03),STEEL)
+
+func room() -> void:
+	box(self,Vector3(0,-1.72,0),Vector3(23,0.1,23),"554f49")
+	for i in range(3):
+		var bay := group(self,"RakBengkel",Vector3.ZERO)
+		bay.rotation.y = (i-1)*PI/2
+		box(bay,Vector3(0,1.5,8),Vector3(18,7,0.1),"63747a")
+		for row in range(4):
+			box(bay,Vector3(0,row*0.88,7.25),Vector3(15,0.09,0.94),INK)
+			for j in range(12):
+				var x := j*1.18-6.5
+				var h := 0.42+0.12*((j+row)%3)
+				box(bay,Vector3(x,row*0.88+0.05+h/2,7.28),Vector3(1.09,h,0.72),["496065","754731","883828","404d4d"][(j+row)%4])
+				box(bay,Vector3(x,row*0.88+0.3,6.91),Vector3(0.39,0.125,0.02),"c5ba9e")
+		for j in range(6):
+			box(bay,Vector3(2.93*j-7.325,1.1,6.76),Vector3(0.09,4.2,0.11),INK)

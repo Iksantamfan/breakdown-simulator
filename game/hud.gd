@@ -1,8 +1,7 @@
 extends Control
 
 signal tool_chosen(index: int)
-signal action_down
-signal action_up
+
 signal purchase(key: String)
 signal repair
 signal motion_changed(reduced: bool)
@@ -25,8 +24,12 @@ const VISUALS := {
 var hud := Control.new()
 var quest: Glass
 var component: Glass
-var action: Button
-var meter: ColorRect
+var hint: Label
+var mode_button: Button
+var minimal := false
+var tool_panels := []
+var backdrops: Array[Control] = []
+var fraction := 0.0
 var store: Button
 var board: Button
 var stats: Label
@@ -46,6 +49,7 @@ var radius := 23
 var ring := 23.0
 var left := false
 var guide := true
+var front_visible := true
 var broken := false
 var required := 0
 var completed := 0
@@ -84,17 +88,43 @@ func _ready() -> void:
 		var b := control(hud,"",Rect2(335+155*i,627,145,60))
 		b.pressed.connect(tool_chosen.emit.bind(i))
 		tool_buttons.append(b)
-	action = control(hud,"Tahan lepas",Rect2(1028,624,220,66),true)
-	action.add_theme_font_override("font",Glass.HEAD)
-	action.add_theme_font_size_override("font_size",24)
-	action.button_down.connect(action_down.emit)
-	action.button_up.connect(action_up.emit)
-	meter = ColorRect.new()
-	meter.position = Vector2(1045,681)
-	meter.size = Vector2(0,3)
-	meter.mouse_filter = MOUSE_FILTER_IGNORE
-	hud.add_child(meter)
-	action.grab_focus()
+		tool_panels.append(b.get_parent())
+	mode_button = control(self,"Kamera",Rect2(479,30,220,45))
+	var help := pane(hud,Rect2(968,627,280,60),true,14)
+	hint = Glass.text_node(help,"",Rect2(5,0,270,60),16)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	set_anchors_and_offsets_preset(PRESET_TOP_LEFT)
+	size = Vector2(1280,720)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	get_viewport().size_changed.connect(layout)
+	layout()
+
+func layout() -> void:
+	var viewport := get_viewport_rect().size
+	var safe := Rect2(Vector2.ZERO,viewport)
+	if OS.get_name() in ["Android","iOS"]:
+		var screen := DisplayServer.screen_get_size()
+		var usable := DisplayServer.get_display_safe_area()
+		if screen.x > 0 and screen.y > 0 and usable.has_area():
+			var factor := viewport/Vector2(screen)
+			safe = safe.intersection(Rect2(Vector2(usable.position)*factor,Vector2(usable.size)*factor))
+	fit_safe_area(safe)
+
+func fit_safe_area(safe: Rect2) -> void:
+	var factor := minf(safe.size.x/1280.0,safe.size.y/720.0)
+	scale = Vector2.ONE*factor
+	position = safe.get_center()-size*factor*0.5
+	for bg in backdrops:
+		bg.position = -position/factor
+		bg.size = get_viewport_rect().size/factor
+
+func over_ui(pos: Vector2) -> bool:
+	if mode_button.get_global_rect().has_point(pos) or not hud.visible:
+		return true
+	for panel in hud.get_children():
+		if panel.visible and panel.get_global_rect().has_point(pos) and panel != hint.get_parent():
+			return true
+	return false
 
 func notice_style() -> StyleBoxFlat:
 	var s := Glass.border(0.48,0)
@@ -104,6 +134,10 @@ func notice_style() -> StyleBoxFlat:
 func sheet(title: String) -> Glass:
 	var node := Glass.new(Rect2(0,0,1280,720),false,0,true)
 	add_child(node)
+	var backdrop := Glass.new(get_viewport_rect(),false,0,true)
+	node.add_child(backdrop)
+	backdrops.append(backdrop)
+	layout()
 	Glass.text_node(node,title,Rect2(44,25,440,56),35,true)
 	node.hide()
 	return node
@@ -113,7 +147,7 @@ func setup(data) -> void:
 	for i in range(4):
 		tool_buttons[i].text = data.TOOLS[i]
 	overlay = sheet("Upgrade bengkel")
-	menu_stats = Glass.text_node(overlay,"",Rect2(535,29,536,48),20)
+	menu_stats = Glass.text_node(overlay,"",Rect2(710,29,361,48),20)
 	menu_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	close = control(overlay,"Kembali",Rect2(1101,29,135,48))
 	close.pressed.connect(close_menu)
@@ -231,7 +265,7 @@ func close_menu() -> void:
 		component.subtitle.text = "Pelat  ·  Tangan atau tang"
 	overlay.hide()
 	hud.show()
-	action.grab_focus()
+	store.grab_focus()
 	queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -273,14 +307,15 @@ func describe(step: int, part: String, tool: int) -> void:
 	select(selected)
 
 func point(pos: Vector2, scale_factor := 1.0) -> void:
-	ring = radius*scale_factor
+	ring = radius*scale_factor/scale.x
+	pos = get_global_transform().affine_inverse()*pos
 	target = pos
 	component.position = Vector2(32 if left else 969,clampf(pos.y-28,272,385))
-	component.visible = guide
+	component.visible = guide and front_visible and not minimal
 	queue_redraw()
 
 func _draw() -> void:
-	if not guide or not hud.visible:
+	if minimal or not guide or not front_visible or not hud.visible:
 		return
 	var end := component.position+Vector2(component.size.x if left else 0,component.size.y/2)
 	var corner := Vector2(target.x+(-1 if left else 1)*maxf(60,absf(target.y-end.y)),end.y)
@@ -289,3 +324,16 @@ func _draw() -> void:
 		var w := 4.0 if c != Color.WHITE else 1.7
 		draw_arc(target,ring,0,TAU,64,c,w,true)
 		draw_polyline(PackedVector2Array([start,corner,end]),c,w,true)
+	if fraction > 0:
+		draw_arc(target,ring+7,-PI/2,-PI/2+TAU*fraction,80,Color.WHITE,5,true)
+
+func set_mode(mode: int, title: String, busy: bool) -> void:
+	mode_button.get_parent().move_to_front()
+	mode_button.text = "Kamera   /   "+title
+	minimal = mode == 2
+	for panel in hud.get_children():
+		if panel == notice:
+			continue
+		panel.visible = not minimal or (not busy and panel in tool_panels)
+	component.visible = guide and front_visible and not minimal
+	queue_redraw()

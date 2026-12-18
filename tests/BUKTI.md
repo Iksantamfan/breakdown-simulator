@@ -1,31 +1,33 @@
-# Uji fondasi jam weker
+# Uji jam weker setelah revisi HP
 
-Linux, Godot v4.7.2.stable.official.ed1daf0bf, renderer Compatibility. Perintah dari akar repo.
+Linux, Godot v4.7.2.stable.official.ed1daf0bf, renderer Compatibility. Semua perintah headless di bawah dijalankan dari akar repo dan selesai dengan kode 0.
 
-| Perintah | Kode keluar | Hasil |
-|---|---:|---|
-| `godot --headless --import` | 0 | Impor selesai. |
-| `godot --headless --quit-after 60` | 0 | Scene utama berjalan sampai batas iterasi. |
-| `godot --headless --fixed-fps 60 --script res://tests/smoke.gd` | 0 | Pemeriksaan perilaku lulus. |
+```sh
+godot --headless --import
+godot --headless --quit-after 60
+godot --headless --fixed-fps 60 --script res://tests/smoke.gd
+godot --headless --fixed-fps 60 --resolution 2048x932 --script res://tests/smoke.gd
+```
 
-Keluaran uji perilaku terakhir
+Keluaran kedua uji perilaku pada 1280 × 720 dan 2048 × 932
 
 ```text
-Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
-
 Checked focus, cancellation and return
+Checked safe area, rear orbit, screw contact, manual turn and three camera modes
 Checked purchase, level gate, damage and replacement
 Checked 16 actions, transforms, stars, XP, reputation and rewards
 Checked glass, quest bounds, 10 upgrade cards, 10 previews and pliers
 PASS: workshop smoke test
 ```
 
-Uji memasukkan event mouse sintetis pada tombol aksi untuk fokus dan pembatalan. Skenario berikutnya memicu sinyal kontrol dan memeriksa state, transformasi, penggantian komponen, dua pesanan, pembatasan level, cabang keterampilan dan efek ekonomi. Jam simulasi dipercepat, lalu uji menunggu pemutar SFX selesai. Loop kipas tidak diputar di mode headless.
+Uji memasukkan event mouse dan sentuhan sintetis. Skenario kamera mencakup orbit sampai sisi belakang, pembatalan saat bekerja, sentuhan jari kedua untuk beralih ke Cinematic ketika jari pertama masih menahan sekrup, kemunculan mekanik di Third person dan kembali ke FPP. Uji memeriksa jarak titik alat ke sekrup, arah putaran, batas aman simulasi serta pengembalian komponen ke posisi semula. Dua pesanan menguji progres, kerusakan, pembelian, bintang dan hadiah. Uji tang memeriksa syarat pembelian dan durasi kerja.
 
-Pemeriksaan visual terpisah memakai OpenGL Mesa llvmpipe dan layar virtual 1280 × 720. Driver virtual tidak mendukung pengaturan V-Sync. Hasil render tersimpan di [galeri B](../mockup/b.html). Empat tautan galeri diuji di Chromium pada 844 × 390. Belum ada pengukuran FPS di ponsel, uji input sentuh fisik atau penilaian suara lewat pengeras suara.
+## Render grafis
 
-## Revisi glass
+```sh
+godot --audio-driver Dummy --fixed-fps 30 --resolution 2048x932 --script res://tests/render.gd
+```
 
-Uji memeriksa material grey dan black, batas teks quest, sepuluh kartu upgrade, pratinjau ikon, status maksimal setelah pembelian, dan syarat membuka tang. Skenario tambahan melepas dua sekrup dan menggunakan tang berlapis karet untuk mengangkat muka jam. Durasi diperiksa terhadap waktu kerja tangan.
+Perintah ini menimpa sebelas PNG di [galeri B](../mockup/b.html). Render memakai layar virtual dan OpenGL Mesa llvmpipe. Driver tidak mendukung pengaturan V-Sync. Angka 30 mengatur langkah waktu simulasi. FPS perangkat belum diukur.
 
-Untuk membuat ulang berkas fokus, papan, upgrade dan detail, jalankan `godot --audio-driver Dummy --script res://tests/render.gd` dari akar repo pada layar grafis. Perintah ini menimpa empat PNG di folder mockup. Uji headless tidak menilai kualitas blur.
+Uji ini belum mencakup ekspor dan pemasangan APK baru, inset kamera depan fisik, respons sentuhan di HP atau kenyamanan SFX di pengeras suara. Pada HP, periksa tepi layar di kedua orientasi lanskap, cobalah orbit dan tahan sambil mengetuk tombol kamera dengan jari kedua, lalu coba lepas dan pasang kembali sekrup dengan satu putaran.

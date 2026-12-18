@@ -61,3 +61,20 @@ func dome(p: Node3D, pos: Vector3, radius: float, height: float, color: String) 
 	mesh.radial_segments = 48
 	mesh.rings = 12
 	part(p, mesh, pos, color)
+
+# A tileable height map shared by all coated surfaces in this model.
+func add_finish() -> void:
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.32
+	noise.fractal_octaves = 3
+	var image := noise.get_seamless_image(128,128)
+	image.bump_map_to_normal_map(0.55)
+	var grain := ImageTexture.create_from_image(image)
+	for key in surfaces:
+		var mat: StandardMaterial3D = surfaces[key]
+		if mat.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
+			mat.normal_enabled = true
+			mat.normal_texture = grain
+			mat.normal_scale = 0.18 if key in [STEEL,BRASS,TEAL] else 0.29
+			mat.uv1_triplanar = true
+			mat.uv1_scale = Vector3.ONE*2.8
