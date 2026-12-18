@@ -1,6 +1,34 @@
 # Breakdown Simulator
 
-Tahap 0 | Rancangan untuk Android lanskap, Godot 4 dan GDScript
+Tahap 1 | Fondasi Android lanskap, Godot 4 dan GDScript
+
+## Keputusan visual dan batas prototipe
+
+Iksan memilih B / Fokus Mesin. Pelat misi hitam memakai Barlow Condensed Bold untuk judul dan Barlow SemiBold untuk keterangan. Garis putih menandai alat aktif, cincin membingkai titik kerja, kuning hanya untuk aksi utama. Meja, jendela, lemari merah, lampu dan jam dibuat dari primitif Godot tanpa gambar latar. Kayu memakai shader prosedural. Logam, enamel dan plastik dibedakan oleh metalik dan kekasaran material PBR. Peta normal detail masih direncanakan.
+
+Prototipe dimulai di meja. Kamera tetap menghadap objek sampai pemain menahan aksi. Kamera bergerak 0,48 detik menuju dudukan komponen dengan interpolasi sinus, lalu waktu kerja mulai dihitung. Lepas lebih awal untuk membatalkan. Setelah aksi, kamera kembali selama 0,55 detik. Mode gerak rendah membatasi perpindahan menjadi 18%. Tidak ada guncangan atau animasi menu. Selesai pesanan dan buka barang memakai teks dan bunyi, tanpa potongan kamera tambahan.
+
+Pesanan yang dapat diulang memakai dua sekrup depan PH1, muka jam yang diangkat dengan tangan dan sekrup poros PH0. Empat langkah berikutnya memasang kembali dalam urutan terbalik. Alat salah selama 1,25 detik merusak bagian. Pengganti seharga 16 Sekrup, atau ambil tugas sortir instan senilai 16 jika uang kurang. Komponen hilang dan pencarian di lantai masih rancangan.
+
+## Ekonomi yang dapat diuji
+
+Saldo awal 90 Sekrup. Pesanan memberi 65 Sekrup dan 100 XP. Setiap 100 XP menaikkan satu level. Pesanan tanpa kerusakan memberi tiga bintang dan dua reputasi. Pesanan dengan penggantian memberi satu bintang dan satu reputasi. Skor terbaik minimal dua membuka entri korek api. Baru jam weker yang dapat dimainkan. Semua nilai dan pembelian direset saat aplikasi ditutup. Angka ini usulan awal untuk uji keseimbangan.
+
+| Upgrade sekali beli | Sekrup | Syarat | Efek |
+|---|---:|---|---|
+| Obeng PH1 | 35 | Lv. 1 | Waktu PH1 turun 30%. |
+| Obeng PH0 | 45 | Lv. 2 | Waktu PH0 turun 35%. |
+| Meja kerja | 55 | Lv. 1 | Waktu semua alat turun 15% setelah bonus alat. |
+| Lampu kerja | 30 | Lv. 1 | Energi sorot naik dari 5 ke 9 dan penanda membesar. |
+| Rak sortir | 50 | Lv. 2 | Tambah nampan dan 10 Sekrup per pesanan. |
+| Toko komponen | 60 | Lv. 2 | Harga pengganti turun menjadi 12 Sekrup. |
+| Mekanik dasar | 40 | Lv. 1 | Tambah 20 XP per pesanan. |
+| Presisi | 55 | Lv. 2 dan Dasar | Cegah kerusakan pertama per pesanan. |
+| Niaga | 70 | Lv. 3 dan Dasar | Tambah 15 Sekrup per pesanan. |
+
+## Target permainan lengkap
+
+Bagian berikut merupakan rancangan lanjutan. Prototipe sudah punya papan quest dan toko berbentuk menu. Eksplorasi, pelanggan fisik, inventaris lintas pesanan, koleksi, quest sampingan terjadwal dan harian belum tersedia. SFX saat ini berupa sintesis untuk kipas, pemilihan alat, putaran, selip, angkat, nampan, penguncian, transaksi dan penyelesaian. Warna cahaya di meja didekati lewat RGB, angka Kelvin di bawah merupakan target artistik.
 
 ## Satu putaran kerja
 
@@ -8,18 +36,18 @@ Tahap 0 | Rancangan untuk Android lanskap, Godot 4 dan GDScript
 2. Periksa barang di meja. Putar tampilan, ketuk komponen, lalu baca nama dan ukuran pada garis penunjuk.
 3. Pilih alat di bawah dan tahan **TAHAN LEPAS**. Lepaskan jari untuk berhenti. Baut masuk ke nampan logam, bagian besar masuk ke inventaris pekerjaan.
 4. Periksa kondisi dan jumlah komponen. Cari bagian yang jatuh di sekitar meja atau beli pengganti di toko. Serahkan hasil setelah daftar komponen lengkap.
-5. Terima koin, XP, bintang dan reputasi. Pajang miniatur barang di rak koleksi dan pilih pekerjaan berikutnya.
+5. Terima Sekrup, XP, bintang dan reputasi. Pajang miniatur barang di rak koleksi dan pilih pekerjaan berikutnya.
 
 ## Quest dan akses barang
 
 Setiap barang punya rantai quest utama. Langkah berikutnya aktif setelah prasyarat fisiknya terpenuhi. Pada mesin 125 cc, penutup sudah terbuka. Lepas empat baut secara menyilang, angkat pelat penekan, lalu susun kampas sesuai urutan. Penghitung 0/4 bertambah setiap baut masuk nampan. Quest pengenalan alat memberi alat sebelum langkah pertama yang membutuhkannya.
 
-Usulan penilaian per barang adalah satu bintang untuk menyelesaikan rantai, satu untuk menjaga semua bagian tetap utuh dan satu untuk menyimpan semua bagian asli. Barang berikutnya terbuka setelah rantai utama selesai dan pemain meraih minimal dua bintang pada barang sebelumnya. Ulangi untuk memperbaiki skor terbaik. Quest sampingan seperti memilah baut memberi koin tambahan. Quest harian berganti tiap hari, misalnya menyelesaikan dua pesanan tanpa salah alat, dan hanya memakai barang yang sudah terbuka.
+Usulan penilaian per barang adalah satu bintang untuk menyelesaikan rantai, satu untuk menjaga semua bagian tetap utuh dan satu untuk menyimpan semua bagian asli. Barang berikutnya terbuka setelah rantai utama selesai dan pemain meraih minimal dua bintang pada barang sebelumnya. Ulangi untuk memperbaiki skor terbaik. Quest sampingan seperti memilah baut memberi Sekrup tambahan. Quest harian berganti tiap hari, misalnya menyelesaikan dua pesanan tanpa salah alat, dan hanya memakai barang yang sudah terbuka.
 
 | Urutan | Barang | Quest pertama |
 |---|---|---|
-| 1 | Korek api | Angkat pelindung logam pada korek latihan kosong dengan tang kecil. |
-| 2 | Jam weker | Lepas dua sekrup penutup belakang dengan obeng plus. |
+| 1 | Jam weker | Lepas dua sekrup depan PH1 dan periksa poros. |
+| 2 | Korek api | Angkat pelindung logam pada korek latihan kosong dengan tang kecil. |
 | 3 | Radio | Geser penutup baterai dan keluarkan dua baterai. |
 | 4 | Kipas angin | Buka empat klip pelindung depan setelah steker dicabut. |
 | 5 | Sepeda | Buka pengunci cepat dan angkat roda depan dari garpu. |
@@ -29,9 +57,9 @@ Usulan penilaian per barang adalah satu bintang untuk menyelesaikan rantai, satu
 
 ## Mekanik, pelanggan dan toko
 
-XP dari quest menaikkan level mekanik. Tiap kenaikan memberi satu poin untuk pohon keterampilan dengan tiga cabang. Presisi memperpanjang waktu koreksi alat, ketelitian membantu menemukan bagian jatuh, dan niaga memberi diskon toko. Reputasi bengkel naik lewat pesanan lengkap dan membuka pelanggan dengan pekerjaan lebih rumit.
+XP dari quest menaikkan level mekanik. Level membuka akses pembelian keterampilan memakai Sekrup. Setelah Dasar, pemain memilih Presisi atau Niaga dan bisa mempelajari keduanya. Reputasi bengkel naik lewat pesanan lengkap dan membuka pelanggan dengan pekerjaan lebih rumit.
 
-Inventaris memisahkan alat permanen, bagian per pesanan dan stok cadangan menurut ukuran, jumlah dan kondisi. Alat salah akan selip dan memicu peringatan. Jika tetap ditahan, kepala baut bisa aus atau komponen bisa terpental dan hilang. Toko menampilkan suku cadang yang cocok beserta harga koin. Pengganti memulihkan progres tanpa mengembalikan bonus bagian asli. Jika koin habis, pemain bisa mengambil tugas sortir gratis di papan.
+Inventaris memisahkan alat permanen, bagian per pesanan dan stok cadangan menurut ukuran, jumlah dan kondisi. Alat salah akan selip dan memicu peringatan. Jika tetap ditahan, kepala baut bisa aus atau komponen bisa terpental dan hilang. Toko menampilkan suku cadang yang cocok beserta harga Sekrup. Pengganti memulihkan progres tanpa mengembalikan bonus bagian asli. Jika Sekrup habis, pemain bisa mengambil tugas sortir gratis di papan.
 
 ## Arahan visual dan cahaya
 
@@ -58,6 +86,6 @@ Setiap bagian yang dapat dilepas memiliki model, titik putar dan area sentuh ter
 | Buka klip, angkat komponen | Klik plastik, desis karet terlepas atau gesekan pendek pelat logam sesuai bahan. |
 | Baut masuk nampan | Denting baja di nampan logam diikuti pantulan kecil dengan variasi nada. |
 | Alat salah, rusak atau hilang | Selip pendek saat salah, gerus kasar saat aus, lalu pantulan di beton dari arah jatuh jika terpental. |
-| Simpan, beli atau terima koin | Laci bergeser, suku cadang masuk kotak dan gemerincing koin saat saldo berubah. |
+| Simpan, beli atau terima Sekrup | Laci bergeser, suku cadang masuk kotak dan gemerincing Sekrup saat saldo berubah. |
 | Quest selesai, naik level, buka alat | Dua nada pendek untuk quest, akor naik untuk level dan bunyi pengait kotak alat saat terbuka. |
 | Pasang koleksi | Ketukan dudukan kayu dan klik pengunci. |
