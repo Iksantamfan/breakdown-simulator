@@ -7,256 +7,285 @@ signal purchase(key: String)
 signal repair
 signal motion_changed(reduced: bool)
 
-const HEAD = preload("res://assets/BarlowCondensed-Bold.ttf")
-const BODY = preload("res://assets/Barlow-SemiBold.ttf")
-const BLACK := Color("101619")
-const PAPER := Color("f4f3ea")
-const MUTED := Color("becacb")
-const YELLOW := Color("ffce26")
-var mission: Label
-var stats: Label
-var caption: Label
+const Glass = preload("res://game/glass.gd")
+const ITEM_ICONS := ["alarm-clock","flame","radio","fan","bike","cog","car-front","rocket"]
+# Icon, short display name and the effect at level 1.
+const VISUALS := {
+	"ph1":["ph1","Obeng PH1","Waktu putar turun 30%"],
+	"ph0":["ph0","Obeng PH0","Waktu putar turun 35%"],
+	"pliers":["pliers","Tang","Angkat muka jam 40% lebih cepat"],
+	"bench":["bench","Meja kerja","Semua aksi 15% lebih cepat"],
+	"lamp":["light","Lampu","Sorot lebih terang, penanda besar"],
+	"rack":["shelf","Rak sortir","Bonus 10 Sekrup per pesanan"],
+	"shop":["store","Toko","Harga pengganti turun 25%"],
+	"base":["wrench","Dasar","Bonus 20 XP per pesanan"],
+	"care":["shield-check","Presisi","Cegah satu kerusakan"],
+	"trade":["coins","Niaga","Bonus 15 Sekrup per pesanan"]
+}
+var hud := Control.new()
+var quest: Glass
+var component: Glass
 var action: Button
 var meter: ColorRect
-var board: Button
-var catalog: ColorRect
-var second: Label
-var left := false
 var store: Button
-var overlay: ColorRect
+var board: Button
+var stats: Label
+var overlay: Glass
+var catalog: Glass
 var menu_stats: Label
 var notice: Label
 var repair_button: Button
 var close: Button
 var tool_buttons: Array[Button] = []
 var rows := {}
+var previews := {}
+var entries: Array[Glass] = []
 var progress
 var target := Vector2.ZERO
 var radius := 23
 var ring := 23.0
+var left := false
 var guide := true
 var broken := false
+var required := 0
+var completed := 0
+var selected := 0
 
-func style(fill: Color, edge := Color.TRANSPARENT, width := 0) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = fill
-	s.border_color = edge
-	s.set_border_width_all(width)
-	return s
+func pane(parent: Control, rect: Rect2, dark := false, rounding := 19.0) -> Glass:
+	var node := Glass.new(rect,dark,rounding)
+	parent.add_child(node)
+	return node
 
-func put(parent: Control, c: Control, rect: Rect2) -> void:
-	parent.add_child(c)
-	c.position = rect.position
-	c.size = rect.size
-
-func slab(parent: Control, rect: Rect2, tint: Color) -> ColorRect:
-	var c := ColorRect.new()
-	c.color = tint
-	c.mouse_filter = MOUSE_FILTER_IGNORE
-	put(parent,c,rect)
-	return c
-
-func label(parent: Control, value: String, rect: Rect2, px: int, tint := PAPER, title := false) -> Label:
-	var l := Label.new()
-	l.text = value
-	l.add_theme_font_override("font",HEAD if title else BODY)
-	l.add_theme_font_size_override("font_size",px)
-	l.add_theme_color_override("font_color",tint)
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	put(parent,l,rect)
-	return l
-
-func button(parent: Control, value: String, rect: Rect2, primary := false) -> Button:
-	var b := Button.new()
-	b.add_theme_color_override("font_focus_color",BLACK if primary else PAPER)
-	b.add_theme_color_override("font_hover_pressed_color",BLACK if primary else PAPER)
-	b.text = value
-	b.add_theme_font_override("font",HEAD)
-	b.add_theme_font_size_override("font_size",30 if primary else 23)
-	for state in ["normal","pressed","hover","hover_pressed"]:
-		var bg := YELLOW if primary else BLACK
-		if state.begins_with("hover"):
-			bg = bg.lightened(0.08)
-		b.add_theme_stylebox_override(state,style(bg))
-		b.add_theme_color_override("font_"+state+"_color",BLACK if primary else PAPER)
-	b.add_theme_stylebox_override("disabled",style(Color("222b2e")))
-	put(parent,b,rect)
-	return b
+func control(parent: Control, value: String, rect: Rect2, dark := false) -> Button:
+	var glass := pane(parent,rect,dark,14)
+	return Glass.button(glass,value,Rect2(Vector2.ZERO,rect.size),20,false)
 
 func _ready() -> void:
 	theme = Theme.new()
-	theme.default_font = BODY
-	theme.set_stylebox("focus","Button",style(Color.TRANSPARENT,Color("899b9d"),2))
-	var plate := slab(self,Rect2(38,34,325,148),BLACK)
-	slab(plate,Rect2(0,0,5,148),PAPER)
-	label(plate,"BREAKDOWN SIMULATOR",Rect2(22,10,218,27),20,MUTED,true)
-	label(plate,"01 / 08",Rect2(250,10,70,27),18,MUTED,true)
-	label(plate,"JAM WEKER",Rect2(20,33,275,62),49,PAPER,true)
-	slab(plate,Rect2(21,99,282,1),Color("526063"))
-	mission = label(plate,"",Rect2(21,103,285,38),21)
-	slab(self,Rect2(38,182,325,40),Color("263237"))
-	stats = label(self,"",Rect2(57,182,300,40),18)
-	stats.add_theme_constant_override("outline_size",0)
-	stats.add_theme_color_override("font_outline_color",BLACK)
-	store = button(self,"UPGRADE   /   TOKO",Rect2(1030,34,212,62))
-	store.pressed.connect(open_menu)
-	board = button(self,"PAPAN QUEST",Rect2(38,610,211,74))
+	theme.default_font = Glass.BODY
+	add_child(hud)
+	hud.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	hud.mouse_filter = MOUSE_FILTER_IGNORE
+	quest = pane(hud,Rect2(32,30,279,153))
+	board = quest.build("QUEST   01/08","Jam weker","","alarm-clock","Papan")
 	board.pressed.connect(open_catalog)
-	caption = label(self,"",Rect2(0,0,230,48),21)
-	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	caption.add_theme_stylebox_override("normal",style(BLACK))
-	notice = label(self,"",Rect2(215,554,850,45),21)
+	component = pane(hud,Rect2(32,300,279,153),true)
+	component.build("","","","bolt","Pilih alat").pressed.connect(func(): tool_chosen.emit(required))
+	var info := pane(hud,Rect2(32,194,279,42),false,12)
+	stats = Glass.text_node(info,"",Rect2(0,0,279,42),16)
+	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	store = control(hud,"Upgrade  /  Toko",Rect2(1061,30,187,52))
+	store.pressed.connect(open_menu)
+	notice = Glass.text_node(hud,"",Rect2(210,561,860,42),19)
 	notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var tools := HBoxContainer.new()
-	tools.add_theme_constant_override("separation",3)
-	put(self,tools,Rect2(362,610,556,74))
-	for i in range(3):
-		var b := button(tools,"",Rect2())
-		b.custom_minimum_size = Vector2(182,74)
+	notice.add_theme_stylebox_override("normal",notice_style())
+	notice.hide()
+	for i in range(4):
+		var b := control(hud,"",Rect2(335+155*i,627,145,60))
 		b.pressed.connect(tool_chosen.emit.bind(i))
 		tool_buttons.append(b)
-	action = button(self,"TAHAN LEPAS",Rect2(965,610,277,74),true)
+	action = control(hud,"Tahan lepas",Rect2(1028,624,220,66),true)
+	action.add_theme_font_override("font",Glass.HEAD)
+	action.add_theme_font_size_override("font_size",24)
 	action.button_down.connect(action_down.emit)
 	action.button_up.connect(action_up.emit)
-	meter = slab(self,Rect2(965,678,0,6),PAPER)
+	meter = ColorRect.new()
+	meter.position = Vector2(1045,681)
+	meter.size = Vector2(0,3)
+	meter.mouse_filter = MOUSE_FILTER_IGNORE
+	hud.add_child(meter)
 	action.grab_focus()
+
+func notice_style() -> StyleBoxFlat:
+	var s := Glass.border(0.48,0)
+	s.bg_color = Color("343436f2")
+	return s
+
+func sheet(title: String) -> Glass:
+	var node := Glass.new(Rect2(0,0,1280,720),false,0,true)
+	add_child(node)
+	Glass.text_node(node,title,Rect2(44,25,440,56),35,true)
+	node.hide()
+	return node
 
 func setup(data) -> void:
 	progress = data
-	for i in range(3):
-		tool_buttons[i].text = data.TOOLS[i].to_upper()
-	overlay = slab(self,Rect2(0,0,1280,720),Color("0b1015fa"))
-	overlay.mouse_filter = MOUSE_FILTER_STOP
-	overlay.hide()
-	label(overlay,"UPGRADE BENGKEL",Rect2(50,18,330,58),43,PAPER,true)
-	menu_stats = label(overlay,"",Rect2(410,23,565,50),22)
-	close = button(overlay,"KEMBALI",Rect2(1054,20,177,56))
+	for i in range(4):
+		tool_buttons[i].text = data.TOOLS[i]
+	overlay = sheet("Upgrade bengkel")
+	menu_stats = Glass.text_node(overlay,"",Rect2(535,29,536,48),20)
+	menu_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	close = control(overlay,"Kembali",Rect2(1101,29,135,48))
 	close.pressed.connect(close_menu)
-	var list := VBoxContainer.new()
-	put(overlay,list,Rect2(50,91,1180,468))
-	for key in data.UPGRADES:
-		var d: Array = data.UPGRADES[key]
-		var row := HBoxContainer.new()
-		list.add_child(row)
-		row.custom_minimum_size.y = 51
-		var name_label := label(row,d[0],Rect2(),22,PAPER,true)
-		name_label.custom_minimum_size.x = 200
-		var effect := label(row,d[4],Rect2(),18,MUTED)
-		effect.custom_minimum_size.x = 551
-		var req := "Lv. %d%s" % [d[2]," + Dasar" if d[3] else ""]
-		var rule := label(row,req,Rect2(),18)
-		rule.custom_minimum_size.x = 147
-		var buy := button(row,"",Rect2())
-		buy.custom_minimum_size.x = 265
-		buy.pressed.connect(purchase.emit.bind(key))
-		rows[key] = buy
-	slab(overlay,Rect2(50,594,1180,1),Color("516064"))
-	repair_button = button(overlay,"",Rect2(50,617,550,64))
+	var i := 0
+	for key in VISUALS:
+		var item: Array = data.UPGRADES[key]
+		var look: Array = VISUALS[key]
+		var card := tile(overlay,i)
+		var tag := "BUTUH LV. %d" % item[2]
+		if item[3] != "":
+			tag = "LV. %d + DASAR" % item[2]
+		rows[key] = card.build(tag,look[1],look[2],look[0],"")
+		rows[key].pressed.connect(purchase.emit.bind(key))
+		card.title.add_theme_font_size_override("font_size",25)
+		card.icon.size = Vector2(51,51)
+		card.icon.position = Vector2(222,16)
+		var before := TextureRect.new()
+		before.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		before.texture = card.icon.texture
+		before.size = Vector2(38,38)
+		before.position = Vector2(162,23)
+		before.modulate.a = 0.68
+		card.add_child(before)
+		var arrow := Glass.text_node(card,"→",Rect2(201,23,20,38),16)
+		previews[key] = [before,arrow]
+		card.set_icon(look[0]+"_plus")
+		card.subtitle.add_theme_font_size_override("font_size",16)
+		card.subtitle.position.y = 74
+		card.set_progress(0,8)
+		var levels := Glass.text_node(card,"",Rect2(20,107,148,25),16,true)
+		levels.name = "Levels"
+		i += 1
+	var shop := tile(overlay,10)
+	repair_button = shop.build("TOKO KOMPONEN","Pengganti","","package","Beli")
 	repair_button.pressed.connect(repair.emit)
-	var reduce := CheckButton.new()
-	reduce.text = "Kurangi gerak kamera"
-	reduce.add_theme_font_size_override("font_size",20)
-	put(overlay,reduce,Rect2(885,617,345,64))
-	reduce.toggled.connect(motion_changed.emit)
-	catalog = slab(self,Rect2(0,0,1280,720),Color("0b1015fc"))
-	catalog.mouse_filter = MOUSE_FILTER_STOP
-	label(catalog,"PAPAN QUEST",Rect2(50,20,480,65),44,PAPER,true)
-	var back := button(catalog,"KEMBALI",Rect2(1054,24,177,56))
-	back.name = "Back"
+	var camera := tile(overlay,11)
+	camera.build("PENGATURAN","Kamera","Atur jarak zoom komponen.","settings","Normal")
+	camera.command.toggle_mode = true
+	camera.command.toggled.connect(func(reduced: bool):
+		camera.command.text = "Ringan" if reduced else "Normal"
+		camera.set_progress(1 if reduced else 4,4)
+		motion_changed.emit(reduced))
+	camera.set_progress(4,4)
+	catalog = sheet("Papan quest")
+	var back := control(catalog,"Kembali",Rect2(1101,29,135,48))
 	back.pressed.connect(close_catalog)
-	for i in range(data.ITEMS.size()):
-		var y := 109+i*62
-		slab(catalog,Rect2(50,y,1170,1),Color("415055"))
-		label(catalog,"%02d    %s" % [i+1,data.ITEMS[i]],Rect2(55,y,285,60),25,PAPER,true)
-		label(catalog,data.QUESTS[i],Rect2(340,y,585,60),21,MUTED)
-		var status := label(catalog,"Terkunci",Rect2(931,y,290,60),20)
-		if i == 0:
-			status.text = "Bisa dimainkan"
-		if i == 1:
-			second = status
-	label(catalog,"Selesaikan pesanan dengan minimal 2 bintang untuk membuka barang berikutnya. Hanya jam weker tersedia di versi ini.",Rect2(55,620,1170,70),19,MUTED)
-	catalog.hide()
+	for j in range(data.ITEMS.size()):
+		var entry := tile(catalog,j,65)
+		entry.build("QUEST   %02d/08" % (j+1),data.ITEMS[j],data.QUESTS[j],ITEM_ICONS[j],"Terkunci")
+		entry.title.add_theme_font_size_override("font_size",25)
+		entry.command.disabled = j != 0
+		entry.set_progress(0)
+		entries.append(entry)
+	entries[0].command.pressed.connect(close_catalog)
+	Glass.text_node(catalog,"Raih 2 bintang untuk membuka barang berikutnya. Saat ini hanya jam weker yang bisa dimainkan.",Rect2(44,581,1190,56),19)
+
+func tile(parent: Control, i: int, offset := 0) -> Glass:
+	return pane(parent,Rect2(44+(i%4)*302,103+offset+(i/4)*199,286,184))
 
 func open_catalog() -> void:
 	if store.disabled or overlay.visible:
 		return
-	second.text = "Terbuka, model belum ada" if progress.stars >= 2 else "Perlu 2 bintang"
-	for b in tool_buttons + [store,action,board]:
-		b.focus_mode = FOCUS_NONE
+	entries[0].set_progress(completed)
+	entries[0].command.text = "Kembali" if completed == 8 else "Lanjut"
+	entries[1].command.text = "Terbuka" if progress.stars >= 2 else "2 bintang"
+	entries[1].set_progress(mini(progress.stars,2),2)
+	hud.hide()
 	catalog.show()
-	catalog.get_node("Back").grab_focus()
+	entries[0].command.grab_focus()
+	queue_redraw()
 
 func close_catalog() -> void:
 	catalog.hide()
-	for b in tool_buttons + [store,action,board]:
-		b.focus_mode = FOCUS_ALL
+	hud.show()
 	board.grab_focus()
+	queue_redraw()
 
 func refresh() -> void:
-	stats.text = "Lv. %d    %d XP    Rep. %d    /    %d Sekrup" % [progress.level,progress.xp,progress.reputation,progress.balance]
+	stats.text = "Lv. %d   ·   %d XP   ·   Rep. %d   ·   %d Sekrup" % [progress.level,progress.xp,progress.reputation,progress.balance]
 	menu_stats.text = stats.text
 	for key in rows:
 		var d: Array = progress.UPGRADES[key]
 		var bought: bool = progress.owned.has(key)
 		var locked: bool = progress.level < d[2] or (d[3] != "" and not progress.owned.has(d[3]))
-		rows[key].disabled = bought or locked or progress.balance < d[1]
-		rows[key].text = "TERPASANG" if bought else ("%s   %d SEKRUP" % ["TERKUNCI" if locked else "BELI",d[1]])
+		var b: Button = rows[key]
+		b.disabled = bought or locked or progress.balance < d[1]
+		b.text = "Terpasang" if bought else "%d Sekrup" % d[1]
+		var card: Glass = b.get_parent()
+		card.get_node("Levels").text = "Lv. 1   Maksimal" if bought else "Lv. 0    →    Lv. 1"
+		card.set_progress(8 if bought else 4)
+		for preview in previews[key]:
+			preview.visible = not bought
+	tool_buttons[3].disabled = not progress.owned.has("pliers")
+	tool_buttons[3].text = "Tang · Lv. 1" if progress.owned.has("pliers") else "Tang (Lv. 0)"
 	repair_button.disabled = not broken
-	repair_button.text = "BELI PENGGANTI   /   %d SEKRUP" % progress.price() if progress.balance >= progress.price() else "SORTIR ONDERDIL   /   DAPAT 16 SEKRUP"
+	var enough: bool = progress.balance >= progress.price()
+	var shop: Glass = repair_button.get_parent()
+	shop.subtitle.text = "Harga %d Sekrup. " % progress.price() + ("Komponen rusak." if broken else "Semua bagian utuh.")
+	repair_button.text = "Beli" if enough or not broken else "Sortir +16"
+	shop.set_progress(0 if broken else 4,4)
 	radius = 30 if progress.owned.has("lamp") else 23
 	queue_redraw()
 
 func open_menu() -> void:
 	if store.disabled or catalog.visible:
 		return
-	for b in tool_buttons + [store,action,board]:
-		b.focus_mode = FOCUS_NONE
 	refresh()
+	hud.hide()
 	overlay.show()
 	close.grab_focus()
+	queue_redraw()
 
 func close_menu() -> void:
+	if required == 2 and progress.owned.has("pliers"):
+		component.subtitle.text = "Pelat  ·  Tangan atau tang"
 	overlay.hide()
-	for b in tool_buttons + [store,action,board]:
-		b.focus_mode = FOCUS_ALL
+	hud.show()
 	action.grab_focus()
+	queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if catalog.visible and event.is_action_pressed("ui_cancel"):
+	if not event.is_action_pressed("ui_cancel"):
+		return
+	if catalog.visible:
 		close_catalog()
-		get_viewport().set_input_as_handled()
-	elif overlay.visible and event.is_action_pressed("ui_cancel"):
+	elif overlay.visible:
 		close_menu()
-		get_viewport().set_input_as_handled()
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 func message(value: String) -> void:
 	notice.text = value
-	notice.add_theme_stylebox_override("normal",style(BLACK if value else Color.TRANSPARENT))
+	notice.visible = not value.is_empty()
 
 func select(index: int) -> void:
-	for i in range(3):
-		for state in ["normal","hover"]:
-			var s := style(BLACK if index != i else Color("303e42"))
-			s.border_color = PAPER
-			s.border_width_bottom = 5 if index == i else 0
-			tool_buttons[i].add_theme_stylebox_override(state,s)
+	selected = index
+	for i in range(4):
+		var b := tool_buttons[i]
+		b.get_parent().set_dark(index == i)
+		b.add_theme_font_override("font",Glass.HEAD if index == i else Glass.BODY)
+	component.command.text = "Dipilih" if selected == required or (required == 2 and selected == 3) else "Pilih alat"
+	component.command.disabled = selected == required or (required == 2 and selected == 3)
+
+func describe(step: int, part: String, tool: int) -> void:
+	required = tool
+	completed = step
+	quest.set_progress(mini(step+1,8))
+	quest.subtitle.text = "Pesanan selesai" if step == 8 else ("Lepas " if step < 4 else "Pasang ")+part.to_lower()
+	component.eyebrow.text = "KOMPONEN   %02d/08" % mini(step+1,8)
+	component.title.text = part
+	component.subtitle.text = "Baja  ·  "+progress.TOOLS[tool]
+	if tool == 2:
+		component.subtitle.text = "Pelat  ·  Tangan atau tang" if progress.owned.has("pliers") else "Pelat  ·  Tangan"
+	component.set_icon("alarm-clock" if tool == 2 else "bolt")
+	component.set_progress(mini(step+1,8))
+	select(selected)
 
 func point(pos: Vector2, scale_factor := 1.0) -> void:
 	ring = radius*scale_factor
 	target = pos
-
-	caption.position = Vector2(106,pos.y+50) if left else Vector2(924,clampf(pos.y-102,145,480))
-	caption.visible = guide
+	component.position = Vector2(32 if left else 969,clampf(pos.y-28,272,385))
+	component.visible = guide
 	queue_redraw()
 
 func _draw() -> void:
-	if not guide:
+	if not guide or not hud.visible:
 		return
-
-	var end := caption.position+Vector2(230 if left else 0,24)
-	var corner := Vector2(target.x+(-1 if left else 1)*absf(target.y-end.y),end.y)
+	var end := component.position+Vector2(component.size.x if left else 0,component.size.y/2)
+	var corner := Vector2(target.x+(-1 if left else 1)*maxf(60,absf(target.y-end.y)),end.y)
 	var start := target + target.direction_to(corner)*ring
-	for c in [BLACK,PAPER]:
-		var w := 5.0 if c == BLACK else 2.3
+	for c in [Color("111111aa"),Color.WHITE]:
+		var w := 4.0 if c != Color.WHITE else 1.7
 		draw_arc(target,ring,0,TAU,64,c,w,true)
 		draw_polyline(PackedVector2Array([start,corner,end]),c,w,true)

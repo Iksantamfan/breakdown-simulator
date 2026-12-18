@@ -4,7 +4,7 @@ Tahap 1 | Fondasi Android lanskap, Godot 4 dan GDScript
 
 ## Keputusan visual dan batas prototipe
 
-Iksan memilih B / Fokus Mesin. Pelat misi hitam memakai Barlow Condensed Bold untuk judul dan Barlow SemiBold untuk keterangan. Garis putih menandai alat aktif, cincin membingkai titik kerja, kuning hanya untuk aksi utama. Meja, jendela, lemari merah, lampu dan jam dibuat dari primitif Godot tanpa gambar latar. Kayu memakai shader prosedural. Logam, enamel dan plastik dibedakan oleh metalik dan kekasaran material PBR. Peta normal detail masih direncanakan.
+Iksan memilih B / Fokus Mesin. Kartu memakai Barlow Bold untuk judul dan Barlow SemiBold untuk keterangan. Black glass menandai komponen, alat terpilih dan aksi utama. Grey glass menampung misi, informasi, upgrade, toko dan papan quest. Shader memburamkan adegan di balik kartu dengan mipmap. Garis tersegmentasi menunjukkan langkah aktif. Label atas di menu upgrade menunjukkan syarat level mekanik. Indikator bawah membedakan level dasar 0 dan level maksimal 1. Meja, jendela, lemari merah, lampu dan jam dibuat dari primitif Godot tanpa gambar latar. Kayu memakai shader prosedural. Logam, enamel dan plastik dibedakan oleh metalik dan kekasaran material PBR. Peta normal detail masih direncanakan.
 
 Prototipe dimulai di meja. Kamera tetap menghadap objek sampai pemain menahan aksi. Kamera bergerak 0,48 detik menuju dudukan komponen dengan interpolasi sinus, lalu waktu kerja mulai dihitung. Lepas lebih awal untuk membatalkan. Setelah aksi, kamera kembali selama 0,55 detik. Mode gerak rendah membatasi perpindahan menjadi 18%. Tidak ada guncangan atau animasi menu. Selesai pesanan dan buka barang memakai teks dan bunyi, tanpa potongan kamera tambahan.
 
@@ -18,6 +18,7 @@ Saldo awal 90 Sekrup. Pesanan memberi 65 Sekrup dan 100 XP. Setiap 100 XP menaik
 |---|---:|---|---|
 | Obeng PH1 | 35 | Lv. 1 | Waktu PH1 turun 30%. |
 | Obeng PH0 | 45 | Lv. 2 | Waktu PH0 turun 35%. |
+| Tang | 40 | Lv. 1 | Rahang karet memungkinkan lepas dan pasang muka jam 40% lebih cepat dibanding tangan. |
 | Meja kerja | 55 | Lv. 1 | Waktu semua alat turun 15% setelah bonus alat. |
 | Lampu kerja | 30 | Lv. 1 | Energi sorot naik dari 5 ke 9 dan penanda membesar. |
 | Rak sortir | 50 | Lv. 2 | Tambah nampan dan 10 Sekrup per pesanan. |
@@ -63,7 +64,7 @@ Inventaris memisahkan alat permanen, bagian per pesanan dan stok cadangan menuru
 
 ## Arahan visual dan cahaya
 
-Setiap bagian yang dapat dilepas memiliki model, titik putar dan area sentuh terpisah. Tekstur PBR memakai warna dasar, normal, metalik dan kekasaran untuk membedakan aluminium cor, baja poles, karet dan kayu. UI hitam kuning menjaga teks di atas bidang gelap. Garis berakhir di lingkaran yang membingkai baut tanpa menutup kepalanya.
+Setiap bagian yang dapat dilepas memiliki model, titik putar dan area sentuh terpisah. Tekstur PBR memakai warna dasar, normal, metalik dan kekasaran untuk membedakan aluminium cor, baja poles, karet dan kayu. Teks putih berada di atas kaca gelap. Garis berakhir di lingkaran yang membingkai baut tanpa menutup kepalanya.
 
 | Area | Sumber dan arah cahaya | Alasan |
 |---|---|---|

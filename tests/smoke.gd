@@ -34,7 +34,11 @@ func run() -> void:
 	var p = game.progress
 	ui.board.pressed.emit()
 	check(ui.catalog.visible and p.QUESTS.size()==8,"Quest board")
+	for entry in ui.entries:
+		check(entry.subtitle.position.x+entry.subtitle.size.x <= entry.size.x,"Quest text width")
 	ui.close_catalog()
+	check(ui.tool_buttons[3].disabled, "Pliers locked before purchase")
+	check(ui.component.material.get_shader_parameter("black") and not ui.quest.material.get_shader_parameter("black"),"Glass variants")
 	check(game.camera.current and game.clock.pieces.size()==4,"Active camera and clock parts")
 	check(AudioServer.get_bus_index("SFX") >= 0,"SFX bus")
 	mouse_action(true)
@@ -45,7 +49,12 @@ func run() -> void:
 	check(game.step==0 and game.camera.transform.is_equal_approx(game.rest),"Cancellation")
 	print("Checked focus, cancellation and return")
 	ui.store.pressed.emit()
+	for key in ui.rows:
+		var card = ui.rows[key].get_parent()
+		check(card.icon.texture != null and card.subtitle.size.x <= card.size.x, "Card layout "+key)
+	check(ui.previews.size()==10 and ui.previews["ph1"][0].visible, "Equipment previews")
 	ui.rows["ph1"].pressed.emit()
+	check(not ui.previews["ph1"][0].visible and ui.rows["ph1"].disabled,"Max level view")
 	check(p.balance==55 and p.duration(0)<1,"Upgrade PH1")
 	check(not p.buy("ph1") and not p.buy("ph0"),"Duplicate and locked purchase")
 	ui.close.pressed.emit()
@@ -81,8 +90,19 @@ func run() -> void:
 	check(not p.buy("trade"),"Branch requires basic training")
 	for key in p.UPGRADES:
 		game.buy(key)
-	check(p.owned.size()==9 and p.price()==12 and p.duration(1)<0.65,"Upgrade effects")
+	check(p.owned.size()==10 and p.price()==12 and p.duration(1)<0.65,"Upgrade effects")
 	check(game.get_node("Workshop").task.light_energy==9 and p.finish(true)==90 and p.xp==320,"Lighting, XP and bonus rewards")
+	ui.close_menu()
+	check(not ui.tool_buttons[3].disabled and is_equal_approx(p.duration(3),p.duration(2)*0.6),"Rubber jaws")
+	ui.action.button_down.emit()
+	ui.action.button_up.emit()
+	for index in [0,0,3]:
+		ui.tool_buttons[index].pressed.emit()
+		ui.action.button_down.emit()
+		await until(game.State.READY)
+		ui.action.button_up.emit()
+	check(game.tool == 3 and game.step == 3 and not ui.broken,"Lift clock face with upgraded pliers")
+	print("Checked glass, quest bounds, 10 upgrade cards, 10 previews and pliers")
 	game.get_node("Sound/Kipas").stop()
 	# Fixed FPS advances simulation faster than the audio mixer. Drain voices before shutdown.
 	for i in range(100):

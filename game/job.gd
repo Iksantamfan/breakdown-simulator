@@ -43,20 +43,20 @@ func update_job() -> void:
 	ui.board.disabled = false
 	ui.left = part in [0,3]
 	ui.guide = step < ORDER.size()
+	ui.describe(step,PARTS[part],REQUIRED[part])
 	point_at_part()
 	if step == ORDER.size():
 		state = State.DONE
-		ui.mission.text = "Pesanan selesai    8/8"
-		ui.action.text = "PESANAN BARU"
+		ui.action.text = "Pesanan baru"
 		return
 	state = State.READY
 	var verb := "Lepas" if step < 4 else "Pasang"
-	ui.mission.text = "%s %s    %d/8" % [verb,PARTS[part].to_lower(),step]
-	ui.caption.text = PARTS[part]+"  /  "+progress.TOOLS[REQUIRED[part]].get_slice(" ",1 if part != 2 else 0)
-	ui.action.text = "TAHAN "+verb.to_upper()
+	ui.action.text = "Tahan "+verb.to_lower()
 
 func choose(index: int) -> void:
-	if state != State.READY or ui.overlay.visible or ui.broken:
+	if state != State.READY or ui.overlay.visible or ui.catalog.visible or ui.broken:
+		return
+	if index == 3 and not progress.owned.has("pliers"):
 		return
 	tool = index
 	ui.select(tool)
@@ -118,7 +118,7 @@ func begin() -> void:
 		return_home()
 		return
 	state = State.HOLD
-	if tool == REQUIRED[part]:
+	if valid_tool():
 		sfx.play("lift" if part == 2 else "turn")
 	else:
 		sfx.play("slip")
@@ -141,9 +141,9 @@ func _process(delta: float) -> void:
 	if state != State.HOLD:
 		return
 	elapsed += delta
-	var valid: bool = tool == REQUIRED[part]
+	var valid: bool = valid_tool()
 	var ratio := minf(elapsed/(progress.duration(tool) if valid else 1.25),1)
-	ui.meter.size.x = 277*ratio
+	ui.meter.size.x = 186*ratio
 	if ratio < 1:
 		return
 	if valid:
@@ -203,3 +203,6 @@ func point_at_part() -> void:
 	var pos := mounting[part].origin
 	var scale_factor := clampf(3.3/camera.global_position.distance_to(pos),1.0,2.5)
 	ui.point(camera.unproject_position(pos),scale_factor)
+
+func valid_tool() -> bool:
+	return tool == REQUIRED[part] or (part == 2 and tool == 3 and progress.owned.has("pliers"))

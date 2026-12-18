@@ -1,6 +1,6 @@
 extends RefCounted
 
-const TOOLS := ["Obeng PH1", "Obeng PH0", "Tangan"]
+const TOOLS := ["Obeng PH1", "Obeng PH0", "Tangan","Tang"]
 const ITEMS := ["Jam weker","Korek api","Radio","Kipas angin","Sepeda","Mesin 125 cc","Mesin mobil","Roket"]
 const QUESTS := [
 	"Lepas dua sekrup depan dan periksa poros.",
@@ -16,6 +16,7 @@ const QUESTS := [
 const UPGRADES := {
 	"ph1": ["Obeng PH1",35,1,"","Pegangan baru mengurangi waktu putar PH1 sebesar 30%."],
 	"ph0": ["Obeng PH0",45,2,"","Mata presisi mengurangi waktu putar PH0 sebesar 35%."],
+	"pliers": ["Tang",40,1,"","Rahang karet mengangkat muka jam 40% lebih cepat."],
 	"bench": ["Meja kerja",55,1,"","Penjepit mengurangi waktu semua aksi sebesar 15%."],
 	"lamp": ["Lampu kerja",30,1,"","Tambah cahaya di meja dan perbesar penanda komponen."],
 	"rack": ["Rak sortir",50,2,"","Nampan kedua memberi bonus 10 Sekrup per pesanan."],
@@ -44,6 +45,8 @@ func buy(key: String) -> bool:
 
 func duration(tool: int) -> float:
 	var seconds := 1.1
+	if tool == 3 and owned.has("pliers"):
+		seconds *= 0.60
 	if tool == 0 and owned.has("ph1"):
 		seconds *= 0.70
 	if tool == 1 and owned.has("ph0"):
