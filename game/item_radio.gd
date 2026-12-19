@@ -2,6 +2,7 @@ extends "res://game/item_base.gd"
 
 # Item 4: Radio (Retro portable AM/FM transistor radio with wire-order photo challenge)
 # Metric scale: 22.4 cm wide x 14.4 cm tall x 7.4 cm deep, resting on cutting mat (y = 0.004).
+var needle: MeshInstance3D
 var photo_badge: MeshInstance3D
 
 func _ready() -> void:
@@ -27,7 +28,7 @@ func _ready() -> void:
 	for i in range(11):
 		box(self, Vector3(0.020 + i * 0.0068, 0.104, 0.0396), Vector3(0.0014, 0.014 if i % 2 == 0 else 0.008, 0.001), INK)
 	# Red tuning needle.
-	box(self, Vector3(0.061, 0.104, 0.0402), Vector3(0.0024, 0.026, 0.0012), RED)
+	needle = box(self, Vector3(0.061, 0.104, 0.0402), Vector3(0.0024, 0.026, 0.0012), RED)
 	# Tuning & volume knobs on lower-right.
 	for kx in [0.032, 0.076]:
 		disc(self, Vector3(kx, 0.052, 0.040), 0.015, 0.014, DARK_METAL)
@@ -168,3 +169,12 @@ func get_spec() -> Dictionary:
 			}
 		]
 	}
+
+func test_response(passed: bool, _fault: String) -> void:
+	var tuning := create_tween().set_trans(Tween.TRANS_SINE)
+	tuning.tween_property(needle, "position:x", 0.022, 0.25)
+	tuning.tween_property(needle, "position:x", 0.088, 0.53)
+	tuning.tween_property(needle, "position:x", 0.061, 0.24)
+	if not passed:
+		for i in range(4):
+			tuning.tween_property(needle, "position:x", 0.057 if i % 2 == 0 else 0.061, 0.08)

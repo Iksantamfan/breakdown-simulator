@@ -94,14 +94,17 @@ func world_aabb(node: Node3D) -> AABB:
 	return result
 
 func clear_default_save() -> void:
-	var path := ProjectSettings.globalize_path("user://save.json")
-	if FileAccess.file_exists("user://save.json"):
+	var path := ProjectSettings.globalize_path("user://smoke-workshop.json")
+	if FileAccess.file_exists("user://smoke-workshop.json"):
 		DirAccess.remove_absolute(path)
 
 func complete_current_item(check_manual := false, test_thermal_guard := false, auto_next_round := false) -> void:
 	var ui = game.ui
 	var steps: int = game.ORDER.size()
 	var iid: String = str(game.item_spec.get("id", ""))
+	var servicing: bool = not game.final_active
+	if servicing:
+		check(game.service.active(), "Active service for " + iid)
 	if game.service.active():
 		if game.service.phase() == "tes":
 			game.on_service_action("test", "")
@@ -147,6 +150,8 @@ func complete_current_item(check_manual := false, test_thermal_guard := false, a
 			check(game.step == i + 1, "Step %d on %s" % [i, iid])
 	if game.service.active() and game.service.phase() == "tes_akhir":
 		game.on_service_action("final_test", "")
+	if servicing:
+		check(game.service.phase() == "selesai" and game.service.order.result.pay > 0, "Paid service on " + iid)
 	if not auto_next_round:
 		for i in range(game.clock.pieces.size()):
 			check(game.clock.pieces[i].global_transform.is_equal_approx(game.mounting[i]), "Restored part %d on %s" % [i, iid])
@@ -302,6 +307,7 @@ func run() -> void:
 	check_daily_quest_rotation()
 	check_skill_tree_unit_rules()
 	game = load("res://game/bengkel.tscn").instantiate()
+	game.progress.save_path = "user://smoke-workshop.json"
 	root.add_child(game)
 	await process_frame
 	check_world_scale()
@@ -843,13 +849,14 @@ func run() -> void:
 	var expected_item: int = p.current_item
 	var expected_lb_total: int = p.leaderboard_total_score()
 	var expected_final_score: int = p.final_best_score
-	check(FileAccess.file_exists("user://save.json"), "Save file exists in user://save.json")
+	check(FileAccess.file_exists("user://smoke-workshop.json"), "Save file exists in user://smoke-workshop.json")
 	game.get_node("Sound/Kipas").stop()
 	root.remove_child(game)
 	game.queue_free()
 	await process_frame
 	await process_frame
 	game = load("res://game/bengkel.tscn").instantiate()
+	game.progress.save_path = "user://smoke-workshop.json"
 	root.add_child(game)
 	await process_frame
 	var p2 = game.progress

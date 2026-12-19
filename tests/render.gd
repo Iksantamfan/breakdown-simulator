@@ -28,12 +28,14 @@ func play_step(tool: int):
 	job.release()
 
 func clear_save():
-	if FileAccess.file_exists("user://save.json"):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://save.json"))
+	if FileAccess.file_exists("user://render-workshop.json"):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://render-workshop.json"))
 
 func run():
 	clear_save()
 	job = load("res://game/bengkel.tscn").instantiate()
+	job.auto_load_save = false
+	job.progress.save_path = "user://render-workshop.json"
 	root.add_child(job)
 	await process_frame
 
@@ -118,7 +120,11 @@ func run():
 		job.select_item(idx)
 		await settle(0.5)
 		await snap(slug)
-		for step_i in range(6):
+		job.on_service_action("test", "")
+		job.on_service_action("diagnose", job.service.order.correct)
+		for step_i in range(job.ORDER.size() / 2):
+			while job._gate_block(job._current_part_spec()) != "":
+				await process_frame
 			await play_step(job.REQUIRED[job.part])
 		await settle(0.5)
 		await snap(slug + "-buka")

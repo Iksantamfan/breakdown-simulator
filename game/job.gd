@@ -102,6 +102,7 @@ var final_clean := true
 var service = preload("res://game/service.gd").new()
 var service_damage: Node3D
 var service_ui_accum := 0.0
+var visitor := preload("res://game/customer.gd").new()
 
 var part: int:
 	get: return ORDER[mini(step, ORDER.size() - 1)]
@@ -114,6 +115,7 @@ func _ready() -> void:
 		progress.load_save()
 	add_child(hand)
 	hand.make_body(self)
+	add_child(visitor)
 	customer.name = "Pelanggan3D"
 	add_child(customer)
 	customer.departed.connect(_on_customer_departed)
@@ -132,7 +134,9 @@ func _ready() -> void:
 	ui.purchase.connect(buy)
 	ui.skill_purchased.connect(buy_skill)
 	ui.repair.connect(repair)
-	ui.motion_changed.connect(func(value): reduced = value)
+	ui.motion_changed.connect(func(value):
+		reduced = value
+		ui.reduced_motion = value)
 	ui.item_selected.connect(select_item)
 	ui.workshop_upgrade_requested.connect(upgrade_workshop)
 	ui.customer_accepted.connect(accept_customer_order)
@@ -269,7 +273,10 @@ func select_item(index: int) -> void:
 	if not progress.is_item_unlocked(index):
 		ui.message("Barang terkunci: " + progress.lock_label(index))
 		return
-	if index == current_item_index and step < ORDER.size():
+	if service.active() and service.order.get("counter", false):
+		ui.message("Tuntaskan pesanan konter dulu.")
+		return
+	if index == current_item_index and step < ORDER.size() and service.active():
 		return
 	final_active = false
 	load_item(index)
@@ -340,16 +347,19 @@ func update_job() -> void:
 	if final_active:
 		ui.quest.eyebrow.text = "TANTANGAN FINAL   %d/%d" % [final_stage + 1, progress.FINAL_GAUNTLET.size()]
 	if not service.order.is_empty():
-		ui.quest.eyebrow.text = "ORDER SERVIS"
+		ui.quest.eyebrow.text = "SERVIS   %02d/50" % (current_item_index + 1)
+		ui.guide = service.phase() == "pasang" or (service.phase() == "bongkar" and service.order.diagnosis != "")
 		ui.quest.subtitle.text = {
 			"tes": "Tes fungsi dulu",
-			"bongkar": "Bongkar dan buktikan dugaan",
+			"bongkar": "Buktikan dugaan" if ui.guide else "Pilih dugaan awal",
 			"perbaiki": "Perbaiki komponen rusak",
 			"pasang": "Pasang lagi komponen",
 			"tes_akhir": "Tes akhir ke pelanggan",
 			"selesai": "Order selesai",
 			"gagal": "Order gagal",
 		}.get(service.phase(), service.status_text())
+		if service.phase() == "selesai":
+			ui.quest.subtitle.text = "%d/50 barang selesai" % progress.completed_items_count()
 		_sync_service_damage()
 	_sync_side_hud()
 	clock.apply_step_visuals(step, item_flags)
@@ -424,6 +434,9 @@ func upgrade_workshop() -> void:
 func start_final_challenge() -> void:
 	if state not in [State.READY, State.DONE]:
 		return
+	if service.active() and service.order.get("counter", false):
+		ui.message("Tuntaskan pesanan konter dulu.")
+		return
 	if not progress.is_final_unlocked():
 		ui.message("Selesaikan barang #50 Teleskop observatorium (min. 2★) untuk membuka Tantangan Final!")
 		return
@@ -438,7 +451,7 @@ func start_final_challenge() -> void:
 func accept_customer_order() -> void:
 	if state not in [State.READY, State.DONE]:
 		return
-	if not progress.accept_customer():
+	if progress.customer_order.get("accepted", false) or not progress.accept_customer():
 		return
 	var target_idx := int(progress.customer_order.get("item_index", 0))
 	load_item(target_idx)
@@ -499,17 +512,39 @@ func repair() -> void:
 # --- Bengkel servis pelanggan ---
 
 func start_service_order() -> void:
+	visitor.hide_customer()
+	ui.detail.clear()
 	service_damage = null
 	if final_active or not service.is_service_item(current_item_index):
 		service.order = {}
 		ui.refresh_service({}, progress.balance, "")
 		return
-	service.start(current_item_index, progress.service_seq)
+	var order := service.start(current_item_index, progress.service_seq, item_spec)
+	order.pay = progress.workshop_pay(order.pay)
+	order.xp = progress.workshop_xp(order.xp)
+	order.expert_bonus = 25 if progress.has_skill("master_appraiser") else 0
+	for option in order.candidates:
+		option.price = maxi(1, roundi(option.price * (0.6 + progress.price() / 40.0)))
+	if progress.has_skill("time_master"):
+		order.patience_limit *= 1.25
+	service.set_deadline(order.patience_limit, order.patience_limit)
 	if bool(progress.customer_order.get("accepted", false)) and int(progress.customer_order.get("item_index", -1)) == current_item_index:
-		service.order["customer_name"] = str(progress.customer_order.get("customer_name", service.order["customer_name"]))
+		order.customer_name = progress.customer_order.customer_name
+		order.counter = true
+		service.set_deadline(progress.customer_order.time_limit, progress.customer_order.time_left)
+		order.counter_bonus = progress.customer_order.reward_sekrup
+	else:
+		var palette: int = progress.service_seq % service.CUSTOMER_NAMES.size()
+		var waiting := []
+		for slot in progress.customer_slots:
+			waiting.append(int(slot.get("palette_index", 0)))
+		while palette in waiting:
+			palette = (palette + 1) % service.CUSTOMER_NAMES.size()
+		order.customer_name = service.CUSTOMER_NAMES[palette]
+		visitor.arrive(order.customer_name, palette, 3)
 	_spawn_service_damage()
 	ui.refresh_service(service.order, progress.balance, service.status_text())
-	ui.message("%s: %s" % [str(service.order.get("customer_name", "")), str(service.order.get("complaint", ""))])
+	ui.message("Mulai dengan tes fungsi di kartu pelanggan.")
 
 func _damage_material(color: String) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
@@ -552,18 +587,46 @@ func _spawn_service_damage() -> void:
 		old.queue_free()
 	service_damage = Node3D.new()
 	service_damage.name = "ServiceDamage"
-	service_damage.position = Vector3(0, 0, 0.022)
-	service_damage.scale = Vector3.ONE * 1.55
+	if service.order.fault_id == "clock_bunyi_mati":
+		clock.broken_spring(service_damage)
+		_sync_service_damage()
+		return
+	# Cari permukaan tampak depan dalam koordinat lokal, termasuk grup bersarang.
+	var face := AABB()
+	var local := piece.global_transform.affine_inverse()
+	for mesh in piece.find_children("*", "MeshInstance3D", true, false):
+		var bounds: AABB = (local * mesh.global_transform) * mesh.get_aabb()
+		if bounds.size.x * bounds.size.y > face.size.x * face.size.y:
+			face = bounds
+	var width := clampf(minf(face.size.x, face.size.y), 0.006, 0.13)
+	service_damage.position = Vector3(face.get_center().x, face.get_center().y, face.end.z + width * 0.012)
+	service_damage.scale = Vector3.ONE * width * 10.0
 	piece.add_child(service_damage)
 	match str(service.order.get("damage_kind", "")):
+		"aus":
+			for i in range(5):
+				_damage_box(service_damage, Vector3(i * 0.004 - 0.009, i * 0.004 - 0.009, 0), Vector3(0.032 - absf(i - 2) * 0.006, 0.002, 0.003), "674535" if i % 2 else "dcb779", -34)
+		"bocor":
+			for i in range(6):
+				_damage_disc(service_damage, Vector3(sin(i) * 0.006, 0.019 - i * 0.007, i * 0.0003), 0.008 if i != 5 else 0.012, "243833")
+			_damage_disc(service_damage, Vector3(-0.009, -0.014, 0.003), 0.003, "85ac9c")
+		"kotor":
+			for i in range(26):
+				var spot := Vector3(cos(i * 2.4), sin(i * 2.4), 0.0) * sqrt(i) * 0.006
+				_damage_disc(service_damage, spot + Vector3.BACK * i * 0.0001, 0.003 + (i % 4) * 0.001, ["34291f", "594537", "876343"][i % 3])
 		"retak":
 			_damage_box(service_damage, Vector3.ZERO, Vector3(0.052, 0.004, 0.004), "1c1a17", 24.0)
 			_damage_box(service_damage, Vector3(0.012, -0.010, 0.001), Vector3(0.034, 0.003, 0.004), "1c1a17", -38.0)
 			_damage_box(service_damage, Vector3(-0.014, 0.012, 0.001), Vector3(0.028, 0.003, 0.004), "2b2721", 64.0)
 		"karat":
-			for offset in [Vector2.ZERO, Vector2(0.018, 0.010), Vector2(-0.016, 0.014), Vector2(0.010, -0.016), Vector2(-0.020, -0.008)]:
-				_damage_disc(service_damage, Vector3(offset.x, offset.y, 0.0), 0.011, "9b441f")
-			_damage_disc(service_damage, Vector3(0.004, 0.002, 0.003), 0.007, "6e2f16")
+			var tones := ["77391e", "b66631", "4d2817", "a74b20"]
+			if current_item_index == 3:
+				tones = ["1b6550", "307961", "213f39", "619f83"]
+			for i in range(30):
+				var angle_offset := i * 2.4
+				var radius := sqrt(i) * 0.005
+				var spot := Vector3(cos(angle_offset), sin(angle_offset), 0) * radius
+				_damage_disc(service_damage, spot + Vector3.BACK * i * 0.00012, 0.003 + 0.002 * (i % 4), tones[(i * 7) % 4])
 		"gosong":
 			_damage_disc(service_damage, Vector3.ZERO, 0.020, "17130f")
 			_damage_disc(service_damage, Vector3(0.016, 0.008, 0.002), 0.011, "2e241a")
@@ -581,32 +644,43 @@ func _sync_service_damage() -> void:
 	var revealed := step >= int(service.order.get("reveal_step", 99))
 	service_damage.visible = revealed and not bool(service.order.get("fix_correct", false))
 
-func _mark_service_fixed(part_idx: int) -> void:
-	if part_idx < 0 or part_idx >= clock.pieces.size():
+func _test_feedback(passed: bool) -> void:
+	if reduced:
 		return
-	var marker := Node3D.new()
-	marker.name = "ServiceBaru"
-	marker.position = Vector3(0.038, 0.038, 0.024)
-	clock.pieces[part_idx].add_child(marker)
-	_damage_disc(marker, Vector3.ZERO, 0.004, "f0be4a")
+	if clock.has_method("test_response"):
+		clock.test_response(passed, service.order.fault_id)
 
 func on_service_action(action: String, arg: String) -> void:
-	if service.order.is_empty():
+	if service.order.is_empty() or state not in [State.READY, State.DONE] or _menu_open():
 		return
 	match action:
 		"test":
 			var result := service.run_test()
 			if result == "":
 				return
-			ui.message(result)
-			sfx.play("slip")
+			_test_feedback(false)
+			ui.message("Pilih dugaan atau gunakan waktu untuk menyingkirkan satu pilihan.")
+			sfx.play("shutter")
+		"compare":
+			if not service.compare():
+				ui.message("Waktu tidak cukup untuk uji pembanding.")
+				return
+			order_elapsed += service.order.comparison_seconds
+			if service.order.get("counter", false):
+				progress.customer_order.time_left = service.order.patience_left
+			ui.message("Hasil pembanding menyingkirkan satu dugaan.")
+			sfx.play("lock")
 		"diagnose":
 			if service.diagnose(arg):
-				ui.message("Dugaan dicatat: %s. Bongkar untuk membuktikan." % service.diagnosis_label())
+				ui.message("Pilihan: %s" % service.diagnosis_label())
 				sfx.play("tool")
 		"sortir":
-			progress.balance += 16
-			ui.message("Sortir komponen selesai, +16 Sekrup.")
+			var selected := service.candidate(service.order.diagnosis)
+			if service.phase() != "perbaiki" or selected.is_empty() or progress.balance >= selected.price:
+				return
+			var earned := mini(16, int(selected.price) - progress.balance)
+			progress.balance += earned
+			ui.message("Sortir selesai, +%d Sekrup." % earned)
 			sfx.play("coin")
 		"fix":
 			var res: Dictionary = service.apply_fix(progress.balance)
@@ -615,8 +689,7 @@ func on_service_action(action: String, arg: String) -> void:
 				sfx.play("vent")
 			else:
 				progress.balance -= int(res.get("cost", 0))
-				var c := service.candidate(str(service.order.get("fixed_id", "")))
-				_mark_service_fixed(int(c.get("part", 0)))
+				ui.detail.clear()
 				_sync_service_damage()
 				if bool(res.get("correct", false)):
 					ui.message("%s selesai. Pasang lagi, lalu tes akhir." % str(res.get("label", "")))
@@ -627,35 +700,46 @@ func on_service_action(action: String, arg: String) -> void:
 			if service.phase() != "tes_akhir":
 				return
 			var result: Dictionary = service.settle(clean)
+			_test_feedback(result.success)
 			progress.settle_service(result, current_item_index, clean)
 			if bool(progress.customer_order.get("accepted", false)) and int(progress.customer_order.get("item_index", -1)) == current_item_index:
-				progress.complete_customer(current_item_index)
+				if result.success:
+					var bonus := progress.complete_customer(current_item_index)
+					result.counter_pay = bonus.pay
+					result.counter_rep = bonus.rep
+				else:
+					progress.fail_customer()
 				sync_customer_actor(false)
 			if bool(result.get("success", false)):
 				var sq_rare := found_rare_this_order or progress.rare_found.has(str(item_spec.get("id", "")))
 				progress.record_side_quests(current_item_index, no_wrong_tool, order_elapsed <= _order_target_time(), sq_rare)
 				progress.record_item_score(current_item_index, clean, no_wrong_tool, order_elapsed, _order_target_time(), sq_rare)
-			progress.record_daily_order(clean, no_wrong_tool)
-			var actor = _actor_by_name(str(result.get("customer_name", "")))
+				progress.record_daily_order(clean, no_wrong_tool)
+			var actor = _actor_by_name(result.customer_name) if service.order.get("counter", false) else visitor
 			if actor != null:
 				actor.leave(bool(result.get("success", false)))
 			_sync_reputation_board()
 			if bool(result.get("success", false)):
-				ui.message("%s Bayaran %d Sekrup, XP +%d, Rep %+d." % [str(result.get("text", "")), int(result.get("pay", 0)), int(result.get("xp", 0)), int(result.get("rep", 0))])
+				var next := current_item_index + 1
+				if next == progress.PLAYABLE_COUNT and progress.is_final_unlocked():
+					ui.message("Tantangan final terbuka. Mulai dari Papan.")
+				elif next < progress.PLAYABLE_COUNT and progress.is_item_unlocked(next):
+					ui.message("Berikutnya: %s. Saldo bengkel %d Sekrup." % [progress.ITEMS[next], progress.balance])
+				elif next < progress.PLAYABLE_COUNT:
+					ui.message("Untuk membuka %s: %s" % [progress.ITEMS[next], progress.lock_label(next)])
 				sfx.play("done")
 			else:
 				ui.message("%s Bayaran 0 Sekrup, Rep %+d." % [str(result.get("text", "")), int(result.get("rep", 0))])
 				sfx.play("slip")
 		"next":
+			if service.active():
+				return
 			var next_idx := current_item_index
-			for cand in [0, 1, 2]:
-				if cand > current_item_index and progress.is_item_unlocked(cand):
-					next_idx = cand
-					break
-			if next_idx == current_item_index:
-				for cand in [0, 1, 2]:
-					if progress.is_item_unlocked(cand):
-						next_idx = cand
+			if service.phase() == "selesai" and progress.item_best_stars(current_item_index) >= 2:
+				for offset in range(1, progress.PLAYABLE_COUNT):
+					var idx := (current_item_index + offset) % progress.PLAYABLE_COUNT
+					if progress.is_item_unlocked(idx):
+						next_idx = idx
 						break
 			final_active = false
 			load_item(next_idx)
@@ -672,10 +756,13 @@ func expire_service_order() -> void:
 	if bool(progress.customer_order.get("accepted", false)) and int(progress.customer_order.get("item_index", -1)) == current_item_index:
 		progress.fail_customer()
 		sync_customer_actor(false)
-	var actor = _actor_by_name(str(result.get("customer_name", "")))
+	var actor = _actor_by_name(result.customer_name) if service.order.get("counter", false) else visitor
 	if actor != null:
 		actor.leave(false)
 	_sync_reputation_board()
+	state = State.DONE
+	ui.guide = false
+	ui.quest.subtitle.text = "Waktu habis"
 	ui.message(str(result.get("text", "")))
 	sfx.play("slip")
 	ui.refresh()
@@ -704,7 +791,12 @@ func pinch_zoom(factor: float) -> void:
 func begin() -> void:
 	if _menu_open():
 		return
+	if not service.order.is_empty() and not service.active():
+		return
 	if service.active():
+		if service.phase() == "bongkar" and service.order.diagnosis == "":
+			ui.message("Pilih dugaan di kartu servis sebelum bongkar.")
+			return
 		if service.phase() == "tes":
 			ui.message("Tes fungsi dulu dari kartu order, biar tahu gejalanya.")
 			sfx.play("vent")
@@ -716,8 +808,6 @@ func begin() -> void:
 		if service.phase() == "tes_akhir":
 			ui.message("Jalankan tes akhir dari kartu order.")
 			return
-	if state == State.DONE and not service.order.is_empty():
-		return
 	if state == State.DONE:
 		step = 0
 		clean = true
@@ -841,7 +931,7 @@ func raised() -> Transform3D:
 func _process(delta: float) -> void:
 	if state == State.HOLD:
 		work(delta)
-	if state != State.DONE and not _menu_open():
+	if state != State.DONE and not _menu_open() and service.phase() != "tes":
 		order_elapsed += delta
 		if final_active:
 			final_elapsed += delta
@@ -850,7 +940,13 @@ func _process(delta: float) -> void:
 			side_ui_accum = 0.0
 			_sync_side_hud()
 	if service.active() and not _menu_open():
-		if service.tick(delta):
+		var expired := service.tick(delta)
+		var guest = _actor_by_name(service.order.customer_name) if service.order.get("counter", false) else visitor
+		if guest:
+			guest.impatient = service.patience_ratio() < 0.25
+		if service.order.get("counter", false):
+			progress.customer_order.time_left = service.order.patience_left
+		if expired and state in [State.READY, State.DONE]:
 			expire_service_order()
 		else:
 			service_ui_accum += delta
@@ -1062,6 +1158,7 @@ func move_piece() -> void:
 		if step == half:
 			service.set_phase("perbaiki")
 			_sync_service_damage()
+			ui.inspect_part(service_damage.get_parent(), service_damage, service.order.evidence)
 			ui.refresh_service(service.order, progress.balance, service.status_text())
 			ui.message("Komponen terbuka. Kerusakan terlihat, cocokkan dengan dugaanmu.")
 			sfx.play("lock")

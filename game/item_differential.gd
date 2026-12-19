@@ -136,7 +136,7 @@ func get_spec() -> Dictionary:
 				"special": "measure_backlash",
 				"sets_flag": "backlash_ok",
 				"msg_remove": "Backlash terukur 0,15 mm (jarum hijau)! Siap buka bantalan.",
-				"msg_install": "Verifikasi ulang backlash 0,15 mm — gardan senyap tanpa dengung!"
+				"msg_install": "Verifikasi ulang backlash 0,15 mm. Gardan senyap tanpa dengung!"
 			},
 			{
 				"name": "Tutup bantalan gardan",

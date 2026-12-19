@@ -91,7 +91,7 @@ func get_spec() -> Dictionary:
 		"target_time": 92.0,
 		"camera_center": Vector3(0.0, 0.185, 0.0),
 		"camera_zoom": 1.32,
-		"challenge": "Kunci penyangga beban mekanis dulu — jangan percaya hidrolik saja — lalu buang tekanan sebelum bongkar.",
+		"challenge": "Kunci penyangga beban mekanis dulu. Jangan percaya hidrolik saja. Lalu buang tekanan sebelum bongkar.",
 		"order": [0, 1, 2, 3, 4, 5, 5, 4, 3, 2, 1, 0],
 		"parts": [
 			{

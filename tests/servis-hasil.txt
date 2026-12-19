@@ -1,0 +1,109 @@
+smoke_catalog.gd (exit 0)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Checked 618 service layouts
+PASS: 50 items, 103 faults, 412 paths (correct, corrected, wrong, timeout)
+
+smoke_service.gd (exit 0)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+OK: order 1 barang jam weker
+OK: order 1 mulai dari fase tes
+OK: order 1 ada keluhan spesifik: Jam weker saya bunyinya mati total, padahal jarum masih jalan.
+OK: kartu order servis terlihat
+OK: bongkar terkunci sebelum tes fungsi
+OK: tombol tes fungsi bisa ditekan
+OK: tes memberi petunjuk lalu fase bongkar
+OK: diagnosis benar dipilih: Per pegas putus
+OK: setelah bongkar masuk fase perbaiki
+OK: komponen rusak terlihat beda saat terbuka
+OK: tombol perbaiki atau ganti bisa ditekan
+OK: biaya komponen terpotong Sekrup: 110 ke 82
+OK: setelah perbaiki masuk fase pasang
+OK: setelah pasang masuk tes akhir, belum dibayar
+OK: tombol tes akhir bisa ditekan
+OK: order 1 sukses dibayar 105 Sekrup
+OK: bayaran masuk saldo (plus bonus sampingan)
+OK: reputasi naik setelah sukses
+OK: statistik servis sukses tercatat
+OK: order berikutnya bisa dimulai
+OK: order 2 barang korek gas terbuka setelah jam selesai
+OK: order 2 tes fungsi
+OK: diagnosis salah dipilih: Kunci pengaman macet
+OK: order 2 fase perbaiki
+OK: order 2 komponen sehat diganti
+OK: order 2 biaya komponen sehat hangus
+OK: order 2 tes akhir
+OK: order 2 tes akhir ditekan
+OK: order 2 salah diagnosis bayaran nol
+OK: order 2 tidak ada bayaran masuk
+OK: statistik servis gagal tercatat
+OK: order 3 barang senter mulai dari keluhan
+OK: order 3 tes fungsi
+OK: order 3 diagnosis benar: Kabel saklar hampir putus
+OK: order 3 kerusakan terlihat
+OK: order 3 perbaiki atau ganti
+OK: order 3 tes akhir
+OK: order 3 sukses dibayar 106 Sekrup
+OK: lanjut sesudah senter
+OK: order 4 membuka radio
+OK: radio tes FM
+OK: bongkar terkunci sebelum dugaan
+OK: uji pembanding radio
+OK: dugaan gugur tak bisa dipilih
+OK: biaya waktu sekali
+OK: dugaan radio meleset
+OK: dugaan terkunci hingga inspeksi
+OK: foto komponen radio
+OK: revisi diagnosis setelah inspeksi
+OK: bayar komponen yang terbukti rusak
+OK: tes akhir radio
+OK: koreksi berhasil, upah turun 10 persen dan Rep +2
+OK: tidak ada pembayaran ganda
+OK: pesanan konter masuk ke loop servis
+OK: tes konter
+OK: dugaan konter salah
+OK: komponen sehat dibayar di konter
+OK: tes akhir di konter
+OK: gagal tanpa bonus konter
+OK: statistik 5 order
+PASS: service smoke test (5 order, 3 sukses termasuk koreksi, 2 gagal tanpa bayaran)
+
+smoke.gd (exit 0)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Checked daily quest rotation, progress tracking, reward claim and next-day reset
+Checked skill tree prerequisites, point accounting, 8 gameplay modifiers & side quest rules
+Checked metric scale: clock 0.24 m, mechanic 1.74 m (ratio 7.2x), floor & bench clearance OK
+Checked pinch zoom, damping, min/max bounds across all 3 camera modes and mouse wheel
+Checked focus, cancellation and return
+Checked safe area, rear orbit, screw contact, manual turn and three camera modes
+Checked purchase, level gate, damage and replacement
+Checked live Skill Tree UI purchase & gameplay speed boost
+Checked all 20 items (Tier 1 & Tier 2): grounding, 4 parts each, unique challenges, side quests & 20/20 rare rack
+Checked physical 3D customer: 1.72 m tall, grounded, procedural walk & clear of bench (z=-0.52)
+Checked customer walk-in, wait, completion departure & timeout-failure departure
+Checked Workshop Level 3 (Bengkel Pro): 3D visuals, cheaper parts, faster bench & dual 3D customer queue
+Checked all 10 Tier 3 vehicle items (21-30): grounding, 5-7 parts, unique challenges & 10/15 T3-4 rare rack
+Checked Workshop Level 4 (Bengkel Besar): crane, engine bay, rep board & Tier 4 unlock
+Checked all 30 unique SVG icons for items 21-50 (replaced uniform gear silhouettes)
+Checked all 10 Tier 4 industrial items (31-40): gates, heavy crane & 15/15 T3-4 rare rack
+Checked Workshop Level 5 (Markas Breakdown): 2nd floor, Ruang Uji, 3 customer slots & Tier 5 unlock
+Checked all 10 Tier 5 extreme items (41-50): grounding, 6 parts, unique challenges & 50/50 rare trophies
+Checked Final Challenge (3 rounds), Ending Screen & Local Leaderboard (50 items + total score)
+Checked permanent user:// Save v5 and automatic reload (50 items, Markas Lv. 5, Final, Leaderboard, 50/50 rare trophies)
+PASS: workshop phase 5 final smoke test
+
+render_service.gd (exit 0)
+Render servis-order err 0
+Render servis-uji err 0
+Render servis-diagnosis err 0
+Render servis-obeng err 0
+Render servis-rusak err 0
+Render servis-tes-akhir err 0
+Render servis-dibayar err 0
+Render servis-konter err 0
+Render servis-teleskop err 0
+Render servis-radio err 0
+Render servis-radio-inspeksi err 0
+Render servis-gagal err 0

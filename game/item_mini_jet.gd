@@ -99,7 +99,7 @@ func get_spec() -> Dictionary:
 		"target_time": 98.0,
 		"camera_center": Vector3(0.0, 0.135, 0.0),
 		"camera_zoom": 1.30,
-		"challenge": "Inspeksi benda asing (FOD) di intake dulu — tidak boleh ada sekrup atau alat tertinggal di turbin!",
+		"challenge": "Inspeksi benda asing (FOD) di intake dulu. Tidak boleh ada sekrup atau alat tertinggal di turbin!",
 		"order": [0, 1, 2, 3, 4, 5, 5, 4, 3, 2, 1, 0],
 		"parts": [
 			{

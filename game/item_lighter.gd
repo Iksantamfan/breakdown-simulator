@@ -187,3 +187,7 @@ func get_spec() -> Dictionary:
 			}
 		]
 	}
+
+func test_response(passed: bool, _fault: String) -> void:
+	var spin := create_tween().set_trans(Tween.TRANS_SINE)
+	spin.tween_property(get_node("RodaBatuApi"), "rotation:z", TAU * (4.0 if passed else 0.65), 1.3).as_relative()

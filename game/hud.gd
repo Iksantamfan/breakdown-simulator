@@ -59,6 +59,17 @@ var service_patience_bg: ColorRect
 var service_patience_fill: ColorRect
 var service_buttons: Control
 var service_visible := false
+var service_phase := ""
+var scope_card: Glass
+var scope_title: Label
+var scope_hint: Label
+var trace := preload("res://game/response_trace.gd").new()
+var reduced_motion := false
+var inspection: Glass
+var detail := preload("res://game/inspection.gd").new()
+var evidence: Label
+var readout: Label
+var sweep: Tween
 var flash_rect: ColorRect
 var overlay: Glass
 var catalog: Glass
@@ -164,7 +175,7 @@ func _ready() -> void:
 			daily_claimed.emit()
 		else:
 			open_catalog())
-	customer_card = pane(hud, Rect2(969, 144, 279, 122), false, 16)
+	customer_card = pane(hud, Rect2(32, 282, 279, 122), false, 16)
 	customer_button = customer_card.build("PELANGGAN", "Menunggu", "", "user", "Terima")
 	customer_card.title.add_theme_font_size_override("font_size", 21)
 	customer_card.title.position.y = 30
@@ -182,38 +193,56 @@ func _ready() -> void:
 	customer_switch_button.pressed.connect(func(): customer_switched.emit())
 	customer_switch_button.hide()
 	customer_card.hide()
-	service_card = pane(hud, Rect2(969, 144, 279, 356), true, 16)
-	service_eyebrow = Glass.text_node(service_card, "ORDER SERVIS", Rect2(18, 10, 243, 20), 13)
+	service_card = pane(hud, Rect2(943, 144, 305, 356), true, 16)
+	service_eyebrow = Glass.text_node(service_card, "ORDER SERVIS", Rect2(18, 10, 269, 20), 13)
 	service_eyebrow.add_theme_color_override("font_color", Glass.MINT)
-	service_title = Glass.text_node(service_card, "", Rect2(18, 30, 243, 30), 22, true)
-	service_pay = Glass.text_node(service_card, "", Rect2(18, 60, 243, 20), 14)
+	service_title = Glass.text_node(service_card, "", Rect2(18, 30, 269, 30), 22, true)
+	service_pay = Glass.text_node(service_card, "", Rect2(18, 58, 269, 20), 16)
 	service_pay.add_theme_color_override("font_color", Glass.BRASS)
-	service_complaint = Glass.text_node(service_card, "", Rect2(18, 82, 243, 52), 14)
+	service_complaint = Glass.text_node(service_card, "", Rect2(18, 82, 269, 58), 16)
 	service_complaint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	service_complaint.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	service_status = Glass.text_node(service_card, "", Rect2(18, 136, 243, 48), 13)
+	service_status = Glass.text_node(service_card, "", Rect2(18, 141, 269, 43), 15)
 	service_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	service_status.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	service_status.add_theme_color_override("font_color", Glass.CREAM)
-	service_patience_label = Glass.text_node(service_card, "", Rect2(18, 186, 243, 18), 12)
+	service_patience_label = Glass.text_node(service_card, "", Rect2(18, 186, 269, 18), 14)
 	service_patience_bg = ColorRect.new()
 	service_patience_bg.color = Color(Glass.CREAM, 0.18)
 	service_patience_bg.position = Vector2(18, 206)
-	service_patience_bg.size = Vector2(243, 7)
+	service_patience_bg.size = Vector2(269, 7)
 	service_patience_bg.mouse_filter = MOUSE_FILTER_IGNORE
 	service_card.add_child(service_patience_bg)
 	service_patience_fill = ColorRect.new()
 	service_patience_fill.color = Glass.MINT
 	service_patience_fill.position = Vector2(18, 206)
-	service_patience_fill.size = Vector2(243, 7)
+	service_patience_fill.size = Vector2(269, 7)
 	service_patience_fill.mouse_filter = MOUSE_FILTER_IGNORE
 	service_card.add_child(service_patience_fill)
 	service_buttons = Control.new()
 	service_buttons.position = Vector2(18, 222)
-	service_buttons.size = Vector2(243, 124)
+	service_buttons.size = Vector2(269, 186)
 	service_buttons.mouse_filter = MOUSE_FILTER_IGNORE
 	service_card.add_child(service_buttons)
 	service_card.hide()
+	scope_card = pane(hud, Rect2(32, 282, 279, 170), true, 16)
+	scope_title = Glass.text_node(scope_card, "", Rect2(18, 9, 243, 26), 17, true)
+	scope_card.add_child(trace)
+	trace.position = Vector2(18, 42)
+	trace.size = Vector2(243, 82)
+	trace.mouse_filter = MOUSE_FILTER_IGNORE
+	scope_hint = Glass.text_node(scope_card, "", Rect2(18, 128, 243, 33), 14)
+	scope_hint.add_theme_color_override("font_color", Glass.MINT)
+	scope_card.hide()
+	inspection = pane(hud, Rect2(32, 282, 279, 226), true, 16)
+	var tag := Glass.text_node(inspection, "INSPEKSI KOMPONEN", Rect2(18, 8, 243, 20), 14, true)
+	tag.add_theme_color_override("font_color", Glass.MINT)
+	inspection.add_child(detail)
+	evidence = Glass.text_node(inspection, "", Rect2(18, 170, 243, 46), 16)
+	evidence.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	inspection.hide()
+	readout = Glass.text_node(service_card, "", Rect2(156, 30, 130, 30), 16, true)
+	readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	notice = Glass.text_node(hud, "", Rect2(180, 561, 920, 42), 18)
 	notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	notice.add_theme_stylebox_override("normal", notice_style())
@@ -369,7 +398,7 @@ func setup(data) -> void:
 	# Workshop Place Upgrade Banner Card
 	workshop_card = pane(overlay, Rect2(44, 576, 1192, 120), false, 18)
 	workshop_button = workshop_card.build(
-		"UPGRADE TEMPAT   ·   LV. 1 GARASI KECIL → LV. 2 BENGKEL RAPI",
+		"UPGRADE TEMPAT   ·   LV. 1 GARASI KECIL ke LV. 2 BENGKEL RAPI",
 		"Bengkel Rapi (Lv. 2)",
 		"",
 		"workshop_plus",
@@ -863,7 +892,7 @@ func refresh_catalog() -> void:
 		elif fin_open:
 			final_card.eyebrow.text = "TANTANGAN FINAL  ·  TERBUKA!"
 			final_card.title.text = "Ujian Master 3 Ronde"
-			final_card.subtitle.text = "Jam → Mesin → Teleskop\ntanpa rusak (+2500 Skr)"
+			final_card.subtitle.text = "Jam ke Mesin ke Teleskop\ntanpa rusak (+2500 Skr)"
 			final_button.text = "Mulai"
 			final_card.set_progress(1, 3)
 		else:
@@ -1097,8 +1126,12 @@ func close_skills() -> void:
 	queue_redraw()
 
 
+func inspect_part(piece: Node3D, damage: Node3D, finding: String) -> void:
+	evidence.text = finding
+	detail.inspect(piece, damage)
+
 func _service_button(label: String, row: int, action: String, arg: String, filled: bool, disabled := false) -> Button:
-	var b := Glass.accent_button(service_buttons, label, Rect2(0, row * 40, 243, 34), 13, filled)
+	var b := Glass.accent_button(service_buttons, label, Rect2(0, row * 45, 269, 40), 15, filled)
 	b.disabled = disabled
 	b.pressed.connect(func(): service_action.emit(action, arg))
 	return b
@@ -1109,38 +1142,101 @@ func update_service_patience(order: Dictionary) -> void:
 	var limit := maxf(1.0, float(order.get("patience_limit", 1.0)))
 	var left := float(order.get("patience_left", 0.0))
 	var ratio := clampf(left / limit, 0.0, 1.0)
-	service_patience_fill.size.x = 243.0 * ratio
+	service_patience_fill.size.x = 269.0 * ratio
 	service_patience_fill.color = Glass.MINT if ratio > 0.45 else (Glass.BRASS if ratio > 0.22 else Glass.DANGER)
 	var mins := int(left) / 60
 	var secs := int(left) % 60
-	service_patience_label.text = "Kesabaran pelanggan  %d:%02d" % [mins, secs]
+	var mood := "Bonus cepat +10%" if ratio >= 0.6 else ("Menunggu" if ratio >= 0.25 else "Gelisah, upah -15%")
+	if order.phase == "tes" and not order.get("counter", false):
+		mood = "Waktu mulai saat tes"
+	service_patience_label.text = "%d:%02d     %s" % [mins, secs, mood]
 	service_patience_label.add_theme_color_override("font_color", Glass.SOFT if ratio > 0.22 else Glass.DANGER)
+
+func service_choice(order: Dictionary) -> String:
+	for option in order.candidates:
+		if option.id == order.diagnosis:
+			return option.label
+	return ""
 
 func refresh_service(order: Dictionary, balance: int, status: String) -> void:
 	service_visible = not order.is_empty()
+	var previous := service_phase
+	service_phase = order.get("phase", "")
+	inspection.visible = service_phase == "perbaiki"
+	scope_card.visible = not minimal and service_phase == "bongkar" and order.diagnosis == ""
+	if scope_card.visible or service_phase in ["selesai", "gagal"] and order.tested:
+		scope_title.text = order.test_label
+		scope_hint.text = "Respons relatif   ·   Garis putus = normal"
+		trace.show_test(order, reduced_motion)
+		scope_card.visible = not minimal and (service_phase == "bongkar" or progress.workshop_level == 1)
 	if not service_visible:
 		service_card.hide()
 		refresh_customer()
 		return
-	service_card.visible = not minimal
-	customer_card.hide()
-	var phase := str(order.get("phase", ""))
-	var item_name: String = progress.ITEMS[int(order.get("item_index", 0))] if progress else ""
-	service_eyebrow.text = "ORDER SERVIS  ·  " + phase.replace("_", " ").to_upper()
-	service_title.text = str(order.get("customer_name", "Pelanggan"))
-	service_pay.text = "%s  ·  bayaran %d Sekrup  ·  +%d Rep" % [item_name, int(order.get("pay", 0)), int(order.get("rep", 0))]
-	var result: Dictionary = order.get("result", {})
-	if phase in ["selesai", "gagal"] and not result.is_empty():
-		service_complaint.text = str(result.get("text", ""))
-		var notes: Array = result.get("notes", [])
-		service_status.text = "Bayaran %d Sekrup  ·  XP +%d  ·  Rep %+d" % [int(result.get("pay", 0)), int(result.get("xp", 0)), int(result.get("rep", 0))]
-		if not notes.is_empty():
-			service_status.text += "\n" + str(notes[0])
+	service_card.visible = not minimal or service_phase in ["tes", "perbaiki", "tes_akhir", "selesai", "gagal"]
+	refresh_customer()
+	var phase := service_phase
+	var done := phase in ["selesai", "gagal"]
+	var stages := {"tes": "1/5   TES AWAL", "bongkar": "2/5   DIAGNOSIS",
+		"perbaiki": "3/5   INSPEKSI", "pasang": "4/5   PERAKITAN", "tes_akhir": "5/5   TES AKHIR"}
+	service_eyebrow.text = stages.get(phase, "HASIL SERVIS")
+	service_title.text = order.customer_name
+	service_pay.add_theme_font_size_override("font_size", 14 if done else 16)
+	service_pay.text = "%d Sekrup   ·   +%d Rep" % [order.pay, order.rep]
+	if order.get("counter", false):
+		service_pay.text += "   ·   +%d konter" % order.counter_bonus
+	service_patience_bg.visible = not done
+	service_patience_fill.visible = not done
+	service_patience_label.visible = not done
+	service_complaint.text = "“%s”" % order.complaint
+	service_status.text = status
+	readout.text = ""
+	if phase == "bongkar":
+		service_complaint.text = order.test_result
+		readout.text = "Gangguan"
+		if order.ruled_out != "" and order.diagnosis == "":
+			service_status.text = "Satu dugaan gugur. Pilih dari dua kemungkinan yang tersisa."
+	elif phase == "perbaiki":
+		service_complaint.text = order.test_result
+		service_status.text = "Cocokkan dengan bukti di kiri. Salah komponen, upah nol."
+	elif phase == "pasang":
+		service_complaint.text = "%s\nBiaya %d Sekrup" % [service_choice(order), order.fix_cost]
+	elif phase == "tes_akhir":
+		service_complaint.text = order.test_result
+		service_status.text = [
+			"“Coba sekali lagi, ya. Saya lihat dari sini.”",
+			"“Sudah bisa saya pakai malam ini?”",
+			"“Coba ulangi tes yang tadi, Mas.”",
+			"“Kalau sudah siap, saya mau lihat.”",
+			"“Masih ada gejala yang tadi?”",
+			"“Saya tunggu tes terakhirnya, ya.”"
+		][order.seq % 6]
+	elif done:
+		var result: Dictionary = order.result
+		readout.text = "Lulus" if result.success else "Gagal"
+		var gross: int = result.pay + result.get("counter_pay", 0)
+		service_pay.text = "Upah %d  ·  Biaya %d  ·  Neto %+d" % [gross, result.fix_cost, gross - result.fix_cost]
+		service_complaint.text = result.text
+		service_status.text = "XP +%d   ·   Rep %+d" % [result.xp, result.rep + result.get("counter_rep", 0)]
+		if not result.notes.is_empty():
+			service_status.text += "\n" + "  ".join(result.notes)
+		if result.success:
+			service_eyebrow.text = "SERVIS SELESAI"
+		else:
+			service_eyebrow.text = "SERVIS GAGAL"
+	readout.add_theme_color_override("font_color", Glass.MINT if phase == "selesai" else Glass.CREAM)
+	if not reduced_motion and previous != phase and (phase == "bongkar" or done):
+		if sweep:
+			sweep.kill()
+		sweep = create_tween()
+		service_complaint.visible_ratio = 0.0
+		sweep.tween_property(service_complaint, "visible_ratio", 1.0, 0.46)
 	else:
-		service_complaint.text = "\"" + str(order.get("complaint", "")) + "\""
-		service_status.text = status
+		service_complaint.visible_ratio = 1.0
 	update_service_patience(order)
+	service_buttons.position.y = 212 if done else 222
 	for child in service_buttons.get_children():
+		service_buttons.remove_child(child)
 		child.queue_free()
 	var row := 0
 	if phase == "tes":
@@ -1149,8 +1245,18 @@ func refresh_service(order: Dictionary, balance: int, status: String) -> void:
 		for c in order.get("candidates", []):
 			var cid := str(c.get("id", ""))
 			var chosen := cid == str(order.get("diagnosis", ""))
-			_service_button(("%s  ·  %d Skr" % [str(c.get("label", "")), int(c.get("price", 0))]), row, "diagnose", cid, chosen)
+			var locked: bool = phase == "bongkar" and order.diagnosis != ""
+			if locked and not chosen:
+				continue
+			var excluded: bool = cid == order.ruled_out
+			var price_tag := "Gugur" if excluded else "%d Skr" % c.price
+			var button := _service_button("%s  ·  %s" % [c.label, price_tag], row, "diagnose", cid, chosen, excluded or locked)
+			if locked:
+				button.add_theme_color_override("font_disabled_color", Glass.MINT)
 			row += 1
+		if phase == "bongkar" and order.diagnosis == "" and order.ruled_out == "":
+			var seconds: int = order.comparison_seconds
+			_service_button("Uji pembanding  ·  -%d detik" % seconds, row, "compare", "", false)
 		if phase == "perbaiki":
 			var chosen_id := str(order.get("diagnosis", ""))
 			var price := 0
@@ -1158,27 +1264,21 @@ func refresh_service(order: Dictionary, balance: int, status: String) -> void:
 			for c in order.get("candidates", []):
 				if str(c.get("id", "")) == chosen_id:
 					price = int(c.get("price", 0))
-					label = "%s sekarang  ·  %d Sekrup" % ["Ganti komponen" if str(c.get("action", "")) == "ganti" else "Perbaiki komponen", price]
+					label = "%s sekarang  ·  %d Sekrup" % ["Ganti" if c.action == "ganti" else "Perbaiki", price]
 			if chosen_id != "" and balance < price:
-				_service_button("Sortir komponen  ·  +16 Sekrup", row, "sortir", "", true)
+				_service_button("Sortir komponen  ·  +%d Sekrup" % mini(16, price - balance), row, "sortir", "", true)
 			else:
 				_service_button(label, row, "fix", "", true, chosen_id == "")
 	elif phase == "tes_akhir":
 		_service_button("Tes akhir di depan pelanggan", row, "final_test", "", true)
 	elif phase in ["selesai", "gagal"]:
 		_service_button("Order berikutnya", row, "next", "", true)
-	var rows_used := row + 1 if phase != "pasang" else 0
-	service_card.size.y = 222.0 + rows_used * 40.0 + 8.0
+	var rows_used := service_buttons.get_child_count()
+	service_card.size.y = service_buttons.position.y + rows_used * 45.0 + 8.0
 	service_card.material.set_shader_parameter("dimensions", service_card.size)
 
 func refresh_customer() -> void:
 	if not progress or not customer_card:
-		return
-	if service_visible:
-		customer_card.hide()
-		if customer_switch_button:
-			customer_switch_button.visible = progress.customer_slots.size() >= 2
-			customer_switch_button.disabled = bool(progress.customer_order.get("accepted", false))
 		return
 	if progress.workshop_level < 2 or progress.customer_order.is_empty():
 		customer_card.hide()
@@ -1208,7 +1308,7 @@ func refresh_customer() -> void:
 		customer_switch_button.text = "Slot %d" % next_slot
 	var segs := int(ceil(8.0 * (t_left / t_lim))) if accepted else 8
 	customer_card.set_progress(clampi(segs, 0, 8), 8)
-	customer_card.visible = not minimal
+	customer_card.visible = not minimal and service_phase in ["tes", "gagal", "selesai"] and not accepted
 
 func refresh() -> void:
 	if not progress:
@@ -1243,7 +1343,7 @@ func refresh() -> void:
 		b.disabled = bought or locked or progress.balance < d[1]
 		b.text = "Terpasang" if bought else "%d Sekrup" % d[1]
 		var card: Glass = b.get_parent()
-		card.get_node("Levels").text = "Lv. 1   Maksimal" if bought else "Lv. 0    →    Lv. 1"
+		card.get_node("Levels").text = "Lv. 1   Maksimal" if bought else "Lv. 0    ke    Lv. 1"
 		card.set_progress(8 if bought else 4)
 		for preview in previews[key]:
 			preview.visible = not bought
@@ -1349,13 +1449,13 @@ func describe_item(item_index: int, item_name: String, item_icon: String, step: 
 		part_name = str(part_spec.get("reassemble_name", part_name))
 	var verb := str(part_spec.get("verb_remove", "Lepas")) if removing else str(part_spec.get("verb_install", "Pasang"))
 	quest.eyebrow.text = "QUEST   %02d/50" % (item_index + 1)
-	quest.title.add_theme_font_size_override("font_size", 22 if item_name.length() > 13 else 29)
+	quest.title.add_theme_font_size_override("font_size", 16 if item_name.length() > 20 else (19 if item_name.length() > 13 else 29))
 	quest.title.text = item_name
 	quest.set_icon(item_icon)
 	quest.set_progress(mini(step + 1, step_count), step_count)
 	quest.subtitle.text = "Pesanan selesai" if step >= step_count else (verb + " " + part_name.to_lower())
 	component.eyebrow.text = "KOMPONEN   %02d/%02d" % [mini(step + 1, step_count), step_count]
-	component.title.add_theme_font_size_override("font_size", 19 if part_name.length() > 15 else 23)
+	component.title.add_theme_font_size_override("font_size", 14 if part_name.length() > 22 else (17 if part_name.length() > 15 else 23))
 	component.title.text = part_name
 	var mat_label := str(part_spec.get("material", "Baja"))
 	var tool_text: String = progress.TOOLS[required]
@@ -1407,10 +1507,16 @@ func set_mode(mode: int, title: String, busy: bool) -> void:
 		if panel == notice:
 			continue
 		if panel == customer_card:
-			panel.visible = not minimal and not service_visible and progress != null and progress.workshop_level >= 2 and not progress.customer_order.is_empty()
+			refresh_customer()
+			continue
+		if panel == scope_card:
+			panel.visible = not minimal and ((service_phase == "bongkar" and not guide and not busy) or (service_phase in ["selesai", "gagal"] and progress.workshop_level == 1))
+			continue
+		if panel == inspection:
+			panel.visible = not busy and service_phase == "perbaiki"
 			continue
 		if panel == service_card:
-			panel.visible = not minimal and service_visible
+			panel.visible = service_visible and (not minimal or (not busy and not guide))
 			continue
 		panel.visible = not minimal or (not busy and panel in tool_panels)
 	component.visible = guide and front_visible and not minimal

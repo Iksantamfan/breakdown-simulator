@@ -1,22 +1,23 @@
 extends RefCounted
 
-# Loop bengkel servis pelanggan untuk 3 barang pertama.
+# Loop bengkel servis pelanggan untuk seluruh katalog.
 # Alur: keluhan, tes fungsi, diagnosis, bongkar, perbaiki atau ganti,
 # pasang lagi, tes akhir, bayaran. Bongkar adalah alat, bukan tujuan.
 
-const SERVICE_ITEMS := [0, 1, 2]
-const CUSTOMER_NAMES := ["Pak Budi", "Ibu Sari", "Mas Dito", "Mbak Rina", "Pak Hendra", "Bu Tini"]
+const Progress = preload("res://game/progress.gd")
+const Catalog = preload("res://game/service_catalog.gd")
+const CUSTOMER_NAMES := ["Pak Budi", "Ibu Sari", "Mas Dito", "Pak Hendra", "Mbak Rina", "Bu Tini"]
 
 # Kandidat: id, label, aksi, harga Sekrup, indeks komponen yang terkait.
 # Aksi "ganti" membeli komponen pengganti, aksi "perbaiki" lebih murah.
 const FAULTS := {
 	0: [
 		{
-			"id": "clock_bunyi_mati",
+			"id": "clock_bunyi_mati", "evidence": "Ujung lilitan terlepas dari poros.",
 			"complaint": "Jam weker saya bunyinya mati total, padahal jarum masih jalan.",
 			"test_label": "Tes bunyi alarm",
-			"test_result": "Jarum berputar normal, tapi alarm diam. Tenaga pegas terasa kosong saat diputar.",
-			"clue": "Petunjuk: jarum sehat, tenaga pegas yang hilang.",
+			"test_result": "Jarum jalan. Pemutar alarm tak memberi tahanan.",
+
 			"correct": "per_pegas",
 			"damage_kind": "putus",
 			"damage_part": 3,
@@ -31,11 +32,11 @@ const FAULTS := {
 			],
 		},
 		{
-			"id": "clock_jarum_macet",
+			"id": "clock_jarum_macet", "evidence": "Kerak kemerahan di poros jarum.",
 			"complaint": "Jarum jam saya macet di angka tujuh, tidak mau bergerak.",
 			"test_label": "Tes gerak jarum",
-			"test_result": "Jarum tersangkut dan terasa seret. Alarm masih mau bunyi kalau digoyang.",
-			"clue": "Petunjuk: gerakan seret, bukan tenaga yang hilang.",
+			"test_result": "Alarm bunyi. Ada kerak di sumbu jarum.",
+
 			"correct": "poros_karat",
 			"damage_kind": "karat",
 			"damage_part": 3,
@@ -50,11 +51,11 @@ const FAULTS := {
 			],
 		},
 		{
-			"id": "clock_bunyi_lemah",
+			"id": "clock_bunyi_lemah", "evidence": "Garis belah di kepala pemukul.",
 			"complaint": "Bunyi alarm jam saya lemah sekali, hampir tidak terdengar.",
 			"test_label": "Tes bunyi alarm",
-			"test_result": "Alarm bunyi tapi pelan dan sumbang, seperti ada yang retak di loncengnya.",
-			"clue": "Petunjuk: bunyi sumbang, masalahnya di pemukul atau lonceng.",
+			"test_result": "Tenaga penuh, ketukan palu terdengar pecah.",
+
 			"correct": "palu_retak",
 			"damage_kind": "retak",
 			"damage_part": 2,
@@ -71,11 +72,11 @@ const FAULTS := {
 	],
 	1: [
 		{
-			"id": "lighter_mati",
+			"id": "lighter_mati", "evidence": "Sisa batu tinggal serpihan hitam.",
 			"complaint": "Korek gas saya tidak mau menyala sama sekali.",
 			"test_label": "Tes percikan api",
-			"test_result": "Roda pemantik berputar licin, tidak ada percikan sama sekali. Gas masih terasa keluar.",
-			"clue": "Petunjuk: gas ada, percikan yang hilang.",
+			"test_result": "Gas keluar, roda licin tanpa percikan.",
+
 			"correct": "batu_api",
 			"damage_kind": "gosong",
 			"damage_part": 3,
@@ -90,11 +91,11 @@ const FAULTS := {
 			],
 		},
 		{
-			"id": "lighter_api_kecil",
+			"id": "lighter_api_kecil", "evidence": "Endapan di lubang katup.",
 			"complaint": "Api korek saya kecil sekali, cepat mati kena angin.",
 			"test_label": "Tes nyala api",
 			"test_result": "Percikan kuat, tapi api kecil dan goyang. Aliran gas terasa terhambat.",
-			"clue": "Petunjuk: percikan sehat, aliran gas yang lemah.",
+
 			"correct": "katup_kotor",
 			"damage_kind": "karat",
 			"damage_part": 0,
@@ -109,11 +110,11 @@ const FAULTS := {
 			],
 		},
 		{
-			"id": "lighter_tombol_macet",
+			"id": "lighter_tombol_macet", "evidence": "Lilitan bawah terbelah dua.",
 			"complaint": "Tombol korek saya macet, ditekan tidak mau balik.",
 			"test_label": "Tes tombol gas",
-			"test_result": "Tombol tenggelam dan tidak memantul balik. Percikan dan gas sebenarnya normal.",
-			"clue": "Petunjuk: tombol tidak memantul, pegasnya yang bermasalah.",
+			"test_result": "Gas dan percikan normal. Tombol tak kembali.",
+
 			"correct": "pegas_patah",
 			"damage_kind": "putus",
 			"damage_part": 3,
@@ -130,11 +131,11 @@ const FAULTS := {
 	],
 	2: [
 		{
-			"id": "senter_mati",
+			"id": "senter_mati", "evidence": "Cairan merembes dari sel.",
 			"complaint": "Senter saya mati total, padahal kemarin masih menyala.",
 			"test_label": "Tes nyala senter",
-			"test_result": "Saklar terasa normal, tapi tidak ada cahaya sama sekali. Bodi terasa lembap.",
-			"clue": "Petunjuk: bodi lembap, curigai sumber daya di dalam.",
+			"test_result": "Saklar normal. Cairan merembes dari sel baterai.",
+
 			"correct": "baterai_karat",
 			"damage_kind": "karat",
 			"damage_part": 1,
@@ -149,11 +150,11 @@ const FAULTS := {
 			],
 		},
 		{
-			"id": "senter_redup",
+			"id": "senter_redup", "evidence": "Kerak menutup pelat kontak.",
 			"complaint": "Cahaya senter saya redup, seperti baterai mau habis terus.",
 			"test_label": "Tes terang cahaya",
 			"test_result": "Cahaya redup kekuningan. Kalau bodi diketuk, terang sesaat lalu redup lagi.",
-			"clue": "Petunjuk: diketuk terang sesaat, kontaknya yang kotor.",
+
 			"correct": "kontak_kerak",
 			"damage_kind": "karat",
 			"damage_part": 2,
@@ -168,11 +169,11 @@ const FAULTS := {
 			],
 		},
 		{
-			"id": "senter_kedip",
+			"id": "senter_kedip", "evidence": "Serat kabel terurai di saklar.",
 			"complaint": "Senter saya kedip kedip sendiri, kadang mati mendadak.",
 			"test_label": "Tes nyala senter",
-			"test_result": "Cahaya terang tapi putus nyambung. Goyangan kecil langsung membuatnya mati.",
-			"clue": "Petunjuk: terang tapi putus nyambung, ada kabel yang hampir putus.",
+			"test_result": "Sinar putus saat kabel saklar digoyang.",
+
 			"correct": "kabel_putus",
 			"damage_kind": "putus",
 			"damage_part": 3,
@@ -192,14 +193,46 @@ const FAULTS := {
 var order: Dictionary = {}
 
 static func is_service_item(item_index: int) -> bool:
-	return item_index in SERVICE_ITEMS
+	return item_index >= 0 and item_index < Progress.PLAYABLE_COUNT
 
-func start(item_index: int, seq: int) -> Dictionary:
-	var faults: Array = FAULTS.get(item_index, [])
-	if faults.is_empty():
-		order = {}
+func _catalog_fault(index: int, seq: int, spec: Dictionary) -> Dictionary:
+	var key: String = Progress.ITEM_IDS[index]
+	if spec.is_empty():
+		var model = load("res://game/item_%s.gd" % key).new()
+		spec = model.get_spec()
+		model.free()
+	var test := Catalog.lookup(key)
+	var cases: Array = test.cases
+	var chosen := (key.hash() + seq) % cases.size()
+	var fault: Dictionary = cases[chosen]
+	var pay := int(spec.base_pay)
+	var candidates := []
+	for i in range(3):
+		var option: Dictionary = cases[i] if i < cases.size() else test.alternative
+		var rate := 0.24 if option.action == "ganti" else 0.12
+		candidates.append({"id": key + str(i), "label": option.label, "action": option.action,
+			"price": roundi(pay * rate), "part": option.part})
+	var correct: String = candidates[chosen].id
+	candidates.shuffle()
+	return {"id": correct, "correct": correct, "candidates": candidates,
+		"complaint": fault.complaint, "test_label": test.label, "test_result": fault.observation,
+		"evidence": fault.evidence, "damage_kind": fault.kind,
+		"damage_part": fault.part, "reveal_step": spec.order.find(fault.part) + 1,
+		"pay": pay, "xp": spec.base_xp, "rep": 3 + int(index / 20.0),
+		"patience": Progress.ITEM_TARGET_TIMES[index] * 2.8,
+		"success": test.success, "fail": fault.observation}
+
+func start(item_index: int, seq: int, spec := {}) -> Dictionary:
+	order = {}
+	if not is_service_item(item_index):
 		return order
-	var fault: Dictionary = faults[seq % faults.size()]
+	var faults: Array = FAULTS.get(item_index, [])
+	var fault: Dictionary
+	if faults.is_empty():
+		fault = _catalog_fault(item_index, seq, spec)
+	else:
+		fault = faults[seq % faults.size()].duplicate(true)
+		fault.candidates.shuffle()
 	order = {
 		"seq": seq,
 		"item_index": item_index,
@@ -208,7 +241,7 @@ func start(item_index: int, seq: int) -> Dictionary:
 		"complaint": fault["complaint"],
 		"test_label": fault["test_label"],
 		"test_result": fault["test_result"],
-		"clue": fault["clue"],
+		"evidence": fault.get("evidence", ""),
 		"correct": fault["correct"],
 		"candidates": fault["candidates"],
 		"damage_kind": fault["damage_kind"],
@@ -223,6 +256,8 @@ func start(item_index: int, seq: int) -> Dictionary:
 		"patience_left": float(fault["patience"]),
 		"phase": "tes",
 		"tested": false,
+		"comparison_seconds": ceili(float(fault.patience) * 0.25),
+		"ruled_out": "",
 		"diagnosis": "",
 		"first_diagnosis": "",
 		"fixed_id": "",
@@ -243,12 +278,12 @@ func set_phase(value: String) -> void:
 		order["phase"] = value
 
 func run_test() -> String:
-	if order.is_empty() or bool(order.get("tested", false)):
+	if phase() != "tes" or order.tested:
 		return ""
 	order["tested"] = true
 	if phase() == "tes":
 		order["phase"] = "bongkar"
-	return str(order.get("test_result", "")) + " " + str(order.get("clue", ""))
+	return order.test_result
 
 func candidate(cid: String) -> Dictionary:
 	for c in order.get("candidates", []):
@@ -256,8 +291,28 @@ func candidate(cid: String) -> Dictionary:
 			return c
 	return {}
 
+func set_deadline(limit: float, remaining: float) -> void:
+	order.patience_limit = limit
+	order.patience_left = remaining
+	order.comparison_seconds = ceili(limit * 0.25)
+
+func compare() -> bool:
+	if phase() != "bongkar" or order.diagnosis != "" or order.ruled_out != "":
+		return false
+	var seconds: int = order.comparison_seconds
+	if order.patience_left <= seconds:
+		return false
+	for option in order.candidates:
+		if option.id != order.correct:
+			order.ruled_out = option.id
+			order.patience_left -= seconds
+			return true
+	return false
+
 func diagnose(cid: String) -> bool:
-	if not active() or candidate(cid).is_empty():
+	if phase() not in ["bongkar", "perbaiki"] or candidate(cid).is_empty() or cid == order.ruled_out:
+		return false
+	if phase() == "bongkar" and order.diagnosis != "":
 		return false
 	if str(order.get("first_diagnosis", "")) == "":
 		order["first_diagnosis"] = cid
@@ -290,7 +345,7 @@ func apply_fix(balance: int) -> Dictionary:
 	}
 
 func tick(delta: float) -> bool:
-	if not active():
+	if not active() or (phase() == "tes" and not order.get("counter", false)):
 		return false
 	order["patience_left"] = maxf(0.0, float(order.get("patience_left", 0.0)) - delta)
 	return float(order["patience_left"]) <= 0.0
@@ -300,7 +355,7 @@ func patience_ratio() -> float:
 	return clampf(float(order.get("patience_left", 0.0)) / limit, 0.0, 1.0)
 
 func settle(clean: bool) -> Dictionary:
-	if order.is_empty():
+	if phase() != "tes_akhir":
 		return {}
 	var success := bool(order.get("fix_correct", false))
 	var pay := 0
@@ -308,24 +363,25 @@ func settle(clean: bool) -> Dictionary:
 	var rep_gain := -1
 	var notes: Array[String] = []
 	if success:
-		pay = int(order.get("pay", 0))
+		pay = int(order.get("pay", 0)) + (int(order.get("expert_bonus", 0)) if clean else 0)
 		xp_gain = int(order.get("xp", 0))
 		rep_gain = int(order.get("rep", 0)) if clean else 1
 		if str(order.get("first_diagnosis", "")) != "" and str(order.get("first_diagnosis", "")) != str(order.get("correct", "")):
+			rep_gain = maxi(1, rep_gain - 1)
 			pay = int(round(pay * 0.90))
-			notes.append("Diagnosis awal meleset, bayaran turun 10 persen.")
+			notes.append("Dugaan -10%")
 		if not clean:
 			pay = int(round(pay * 0.60))
-			notes.append("Ada komponen rusak saat kerja, bayaran turun 40 persen.")
+			notes.append("Rusak -40%")
 		var ratio := patience_ratio()
 		if ratio >= 0.60:
 			pay = int(round(pay * 1.10))
-			notes.append("Selesai cepat, bonus 10 persen.")
+			notes.append("Cepat +10%")
 		elif ratio < 0.25:
 			pay = int(round(pay * 0.85))
-			notes.append("Pelanggan menunggu lama, bayaran turun 15 persen.")
+			notes.append("Lama -15%")
 	else:
-		notes.append("Komponen yang diganti ternyata sehat. Biaya komponen hangus.")
+		notes.append("Komponen sehat. Biaya hangus.")
 	order["phase"] = "selesai" if success else "gagal"
 	var result := {
 		"success": success,
@@ -341,7 +397,7 @@ func settle(clean: bool) -> Dictionary:
 	return result
 
 func expire() -> Dictionary:
-	if order.is_empty():
+	if not active():
 		return {}
 	order["phase"] = "gagal"
 	var result := {
@@ -360,11 +416,11 @@ func expire() -> Dictionary:
 func status_text() -> String:
 	match phase():
 		"tes":
-			return "Tes fungsi dulu sebelum bongkar."
+			return "Tes dulu. Dugaan awal meleset memotong 10% upah."
 		"bongkar":
 			if str(order.get("diagnosis", "")) == "":
-				return "Pilih dugaan penyebab, lalu bongkar untuk membuktikan."
-			return "Dugaan: %s. Bongkar untuk membuktikan." % diagnosis_label()
+				return "Pilih dugaan. Kalau meleset, upah turun 10%."
+			return "Dugaan terkunci sampai inspeksi. Mulai bongkar."
 		"perbaiki":
 			if str(order.get("diagnosis", "")) == "":
 				return "Komponen terbuka. Periksa kerusakan, lalu pilih dugaan."

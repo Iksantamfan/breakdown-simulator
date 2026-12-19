@@ -15,8 +15,8 @@ func check(ok: bool, description: String) -> void:
 		print("FAIL: ", description)
 
 func clear_save() -> void:
-	if FileAccess.file_exists("user://save.json"):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://save.json"))
+	if FileAccess.file_exists("user://smoke-service.json"):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://smoke-service.json"))
 
 func press_service(text_part: String) -> bool:
 	await process_frame
@@ -59,6 +59,8 @@ func run() -> void:
 	clear_save()
 	Engine.time_scale = 4.0
 	game = load("res://game/bengkel.tscn").instantiate()
+	game.auto_load_save = false
+	game.progress.save_path = "user://smoke-service.json"
 	root.add_child(game)
 	await process_frame
 	await process_frame
@@ -131,11 +133,59 @@ func run() -> void:
 	var result3: Dictionary = game.service.order["result"]
 	check(bool(result3["success"]) and int(result3["pay"]) > 0, "order 3 sukses dibayar %d Sekrup" % int(result3["pay"]))
 
+	check(await press_service("Order berikutnya"), "lanjut sesudah senter")
+	check(game.current_item_index == 3, "order 4 membuka radio")
+	check(await press_service("Tes"), "radio tes FM")
+	game.begin()
+	check(game.state == game.State.READY and game.step == 0, "bongkar terkunci sebelum dugaan")
+	var before_compare: float = game.service.order.patience_left
+	check(await press_service("Uji pembanding"), "uji pembanding radio")
+	var excluded: String = game.service.order.ruled_out
+	check(excluded != "" and not game.service.diagnose(excluded), "dugaan gugur tak bisa dipilih")
+	check(not game.service.compare() and game.service.order.patience_left < before_compare, "biaya waktu sekali")
+	for candidate in game.service.order.candidates:
+		if candidate.id != excluded and candidate.id != game.service.order.correct:
+			check(await press_service(candidate.label), "dugaan radio meleset")
+	check(not game.service.diagnose(game.service.order.correct), "dugaan terkunci hingga inspeksi")
+	await play_steps(4)
+	check(game.ui.inspection.visible and game.ui.detail.subject != null, "foto komponen radio")
+	check(await press_service(correct_label()), "revisi diagnosis setelah inspeksi")
+	check(await press_service("sekarang"), "bayar komponen yang terbukti rusak")
+	await play_steps(4)
+	game.service.order.patience_left = game.service.order.patience_limit * 0.5
+	check(await press_service("Tes akhir"), "tes akhir radio")
+	var corrected: Dictionary = game.service.order.result
+	check(corrected.success and corrected.pay == roundi(game.service.order.pay * 0.9) and corrected.rep == 2, "koreksi berhasil, upah turun 10 persen dan Rep +2")
+	var settled: int = p.balance
+	game.on_service_action("final_test", "")
+	check(p.balance == settled, "tidak ada pembayaran ganda")
+
+	p.workshop_level = 2
+	p.ensure_customer_order()
+	game.sync_customer_actor()
+	game.ui.refresh_customer()
+	game.ui.customer_button.pressed.emit()
+	await process_frame
+	check(game.service.order.get("counter", false), "pesanan konter masuk ke loop servis")
+	check(await press_service("Tes"), "tes konter")
+	check(await press_service(wrong_label()), "dugaan konter salah")
+	await play_steps(4)
+	check(await press_service("sekarang"), "komponen sehat dibayar di konter")
+	await play_steps(4)
+	var before_counter: int = p.balance
+	check(await press_service("Tes akhir"), "tes akhir di konter")
+	check(p.balance == before_counter and p.customer_completed == 0 and p.customer_failed == 1, "gagal tanpa bonus konter")
+	check(p.service_completed == 3 and p.service_failed == 2, "statistik 5 order")
+	game.get_node("Sound/Kipas").stop()
+	# Laju frame tetap dapat mendahului thread audio dummy. Tunggu ekor SFX.
+	for i in range(120):
+		OS.delay_msec(12)
+		await process_frame
 	Engine.time_scale = 1.0
 	clear_save()
 	if failed:
 		print("FAIL: service smoke test")
 		quit(1)
 	else:
-		print("PASS: service smoke test (3 barang, 2 sukses dibayar, 1 salah diagnosis bayaran nol)")
+		print("PASS: service smoke test (5 order, 3 sukses termasuk koreksi, 2 gagal tanpa bayaran)")
 		quit(0)

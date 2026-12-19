@@ -852,7 +852,7 @@ func discover_rare(item_id: String) -> Dictionary:
 	balance += bonus
 	return {"name": info[0], "bonus": bonus}
 
-func finish(clean: bool, item_index := 0, base_pay := 65, base_xp := 100) -> int:
+func workshop_pay(base_pay: int) -> int:
 	var pay := base_pay
 	if owned.has("rack"):
 		pay += 10
@@ -868,13 +868,20 @@ func finish(clean: bool, item_index := 0, base_pay := 65, base_xp := 100) -> int
 		pay += 15
 	if has_skill("thrift_buyer"):
 		pay = int(round(pay * 1.15))
-	if clean and has_skill("master_appraiser"):
-		pay += 25
-	balance += pay
+	return pay
+
+func workshop_xp(base_xp: int) -> int:
 	var gained_xp := base_xp + (20 if owned.has("base") else 0)
 	if has_skill("sharp_eye"):
 		gained_xp = int(round(gained_xp * 1.15))
-	xp += gained_xp
+	return gained_xp
+
+func finish(clean: bool, item_index := 0, base_pay := 65, base_xp := 100) -> int:
+	var pay := workshop_pay(base_pay)
+	if clean and has_skill("master_appraiser"):
+		pay += 25
+	balance += pay
+	xp += workshop_xp(base_xp)
 	reputation += (2 if clean else 1) + (1 if clean and has_skill("master_appraiser") else 0)
 	var earned_stars := 3 if clean else 1
 	if item_index >= 0 and item_index < ITEM_IDS.size():
@@ -883,7 +890,7 @@ func finish(clean: bool, item_index := 0, base_pay := 65, base_xp := 100) -> int
 		item_completed[item_id] = int(item_completed.get(item_id, 0)) + 1
 	return pay
 
-# --- Bengkel Servis Pelanggan (3 barang pertama) ---
+# --- Bengkel Servis Pelanggan ---
 
 func settle_service(result: Dictionary, item_index: int, clean: bool) -> Dictionary:
 	var pay := int(result.get("pay", 0))

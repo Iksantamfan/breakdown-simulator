@@ -133,7 +133,7 @@ func get_spec() -> Dictionary:
 		"parts": [
 			{
 				"name": "Katup buang tekanan",
-				"material": "120 PSI → 0 PSI dulu!",
+				"material": "120 PSI ke 0 PSI dulu!",
 				"tool": 2,
 				"alt_tool": 3,
 				"tool_label": "Tangan · Katup buang",

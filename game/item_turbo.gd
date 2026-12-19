@@ -69,7 +69,7 @@ func get_spec() -> Dictionary:
 		"target_time": 66.0,
 		"camera_center": Vector3(0.0, 0.125, 0.0),
 		"camera_zoom": 1.06,
-		"challenge": "Bilah kompresor aluminium sangat rapuh — jauhkan alat keras dan angkat lurus pakai Tangan.",
+		"challenge": "Bilah kompresor aluminium sangat rapuh. Jauhkan alat keras dan angkat lurus pakai Tangan.",
 		"order": [0, 1, 2, 3, 4, 4, 3, 2, 1, 0],
 		"parts": [
 			{

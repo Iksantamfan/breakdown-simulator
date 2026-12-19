@@ -86,7 +86,7 @@ func get_spec() -> Dictionary:
 		"target_time": 88.0,
 		"camera_center": Vector3(0.02, 0.135, 0.0),
 		"camera_zoom": 1.22,
-		"challenge": "Basahi seal mekanis keramik dengan pelumas dulu — jangan sampai kering atau tergores alat logam!",
+		"challenge": "Basahi seal mekanis keramik dengan pelumas dulu. Jangan sampai kering atau tergores alat logam!",
 		"order": [0, 1, 2, 3, 4, 4, 3, 2, 1, 0],
 		"parts": [
 			{

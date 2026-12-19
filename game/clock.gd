@@ -3,6 +3,9 @@ extends "res://game/item_base.gd"
 # Metric scale: 1 unit = 1 meter. Case diameter 18 cm, total height ~23.5 cm.
 const S := 0.10
 
+var second_hand: Node3D
+var alarm_spring: Node3D
+
 func _ready() -> void:
 	position.y = 0.116
 	movement()
@@ -56,6 +59,8 @@ func _ready() -> void:
 	for hand in [[54, 0.35, 0.044, INK], [-59, 0.445, 0.031, INK], [-163, 0.455, 0.012, RED]]:
 		var pivot := group(dial, "Jarum", Vector3(0, 0, 0.063 if hand[3] == RED else 0.05) * S)
 		pivot.rotation_degrees.z = hand[0]
+		if hand[3] == RED:
+			second_hand = pivot
 		box(pivot, Vector3(0, hand[1] / 2.0 - 0.055, 0) * S, Vector3(hand[2], hand[1] + 0.11, 0.01) * S, hand[3])
 	disc(dial, Vector3(0, 0, 0.08) * S, 0.054 * S, 0.034 * S, BRASS)
 	add_finish(24.0)
@@ -209,10 +214,13 @@ func movement() -> void:
 	for entry in [[0.015, 0.475, 0.176], [-0.215, -0.455, 0.154], [0.57, -0.09, 0.074]]:
 		var hub := Vector3(entry[0], entry[1], 0.019) * S
 		var r: float = entry[2] * S
-		disc(plate, hub, r, 0.01 * S, INK)
-		rim(plate, hub, r, 0.014 * S, BRASS)
-		spring(plate, hub + Vector3(0, 0, 0.007) * S, r - 0.03 * S)
-		fastener(plate, hub + Vector3(0, 0, 0.02) * S, 0.026 * S)
+		var assembly := group(plate, "Per", hub)
+		if not alarm_spring:
+			alarm_spring = assembly
+		disc(assembly, Vector3.ZERO, r, 0.01 * S, INK)
+		rim(assembly, Vector3.ZERO, r, 0.014 * S, BRASS)
+		spring(assembly, Vector3(0, 0, 0.007) * S, r - 0.03 * S)
+		fastener(assembly, Vector3(0, 0, 0.02) * S, 0.026 * S)
 	for row in [[-0.394, 0.432, 0.32, 31], [0.375, 0.448, 0.27, -41], [0.514, -0.278, 0.212, 67], [-0.488, -0.314, 0.21, 55]]:
 		var bridge := group(plate, "Jembatan", Vector3(row[0], row[1], 0.026) * S)
 		bridge.rotation_degrees.z = row[3]
@@ -242,3 +250,28 @@ func movement() -> void:
 	box(rear, Vector3(0, -0.355, 0.069) * S, Vector3(0.764, 0.276, 0.015) * S, TEAL)
 	for i in range(4):
 		box(rear, Vector3(0, -0.37 + 0.022 * i, 0.08) * S, Vector3(0.17, 0.01, 0.007) * S, INK)
+
+func test_response(passed: bool, fault: String) -> void:
+	var tween := create_tween()
+	for tick in range(6):
+		if passed or fault != "clock_jarum_macet":
+			tween.tween_property(second_hand, "rotation:z", -TAU / 60, 0.07).as_relative()
+		else:
+			tween.tween_property(second_hand, "rotation:z", -0.03, 0.035).as_relative()
+			tween.tween_property(second_hand, "rotation:z", 0.03, 0.035).as_relative()
+		tween.tween_interval(0.18)
+
+# Ujung per terangkat dari poros. Pelat menutupi bagian koil yang terlepas.
+func broken_spring(marker: Node3D) -> void:
+	alarm_spring.add_child(marker)
+	marker.position.z = 0.0032
+	marker.scale = Vector3.ONE * 0.36
+	disc(marker, Vector3.ZERO, 0.021, 0.001, INK)
+	disc(marker, Vector3.BACK * 0.001, 0.006, 0.003, BRASS)
+	for i in range(42):
+		var a := i * 0.155
+		var radius := 0.011 + i * 0.00025
+		var pos := Vector3(cos(a), sin(a), 0) * radius
+		pos.z = 0.002 + maxf(0.0, 8.0 - i) * 0.001
+		box(marker, pos, Vector3(0.0026, 0.0037, 0.0018), STEEL, Vector3(0, 0, rad_to_deg(a)))
+	box(marker, Vector3(0.005, -0.004, 0.003), Vector3(0.008, 0.002, 0.003), BRASS, Vector3(0, 0, -45))

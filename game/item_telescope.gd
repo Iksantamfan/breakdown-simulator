@@ -104,7 +104,7 @@ func get_spec() -> Dictionary:
 		"target_time": 105.0,
 		"camera_center": Vector3(0.0, 0.20, 0.0),
 		"camera_zoom": 1.38,
-		"challenge": "Cermin utama parabolik tidak boleh disentuh jari atau alat keras — bersihkan debu hanya memakai blower optik!",
+		"challenge": "Cermin utama parabolik tidak boleh disentuh jari atau alat keras. Bersihkan debu hanya memakai blower optik!",
 		"order": [0, 1, 2, 3, 4, 5, 5, 4, 3, 2, 1, 0],
 		"parts": [
 			{

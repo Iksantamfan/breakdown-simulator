@@ -91,7 +91,7 @@ func get_spec() -> Dictionary:
 		"target_time": 102.0,
 		"camera_center": Vector3(0.0, 0.155, 0.0),
 		"camera_zoom": 1.34,
-		"challenge": "Unit fiksi aman — matikan medan penahan dulu, lalu lepas 3 perisai berlapis secara berurutan (luar → tengah → dalam).",
+		"challenge": "Unit fiksi aman. Matikan medan penahan dulu, lalu lepas 3 perisai berlapis secara berurutan (luar ke tengah ke dalam).",
 		"order": [0, 1, 2, 3, 4, 5, 5, 4, 3, 2, 1, 0],
 		"parts": [
 			{

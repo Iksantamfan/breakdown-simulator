@@ -32,6 +32,7 @@ const PALETTES := [
 	["4b3c5e", "262a33", "e8e2d5", "9e6748", "1d1919", "8a623c"]  # Pak Arman (plum workshop coat)
 ]
 
+var impatient := false
 var state := State.HIDDEN
 var customer_name := ""
 var palette_idx := 0
@@ -49,6 +50,7 @@ var start_delay := 0.0
 var rig_root: Node3D
 var torso_pivot: Node3D
 var head_pivot: Node3D
+var mouth: MeshInstance3D
 var left_hip: Node3D
 var right_hip: Node3D
 var left_knee: Node3D
@@ -62,12 +64,16 @@ static func counter_for(slot: int) -> Vector3:
 		return COUNTER_POS
 	if slot == 1:
 		return COUNTER_POS_2
+	if slot == 3:
+		return Vector3(0.73, FLOOR_Y, -0.94)
 	return COUNTER_POS_3
 
 static func entry_for(slot: int) -> Vector3:
 	if slot <= 0:
 		return ENTER_POS
 	if slot == 1:
+		return ENTER_POS_2
+	if slot == 3:
 		return ENTER_POS_2
 	return ENTER_POS_3
 
@@ -178,6 +184,18 @@ func _rebuild_mesh(p_idx: int) -> void:
 		box(head_pivot, Vector3(sx * 0.034, 0.036, 0.088), Vector3(0.028, 0.006, 0.006), col_hair)
 		oval(head_pivot, Vector3(sx * 0.090, 0.0, -0.005), Vector3(0.014, 0.024, 0.016), col_skin)
 
+	mouth = box(head_pivot, Vector3(0, -0.042, 0.091), Vector3(0.036, 0.005, 0.005), "623827")
+	if palette_idx in [0, 3]:
+		box(head_pivot, Vector3(0, 0.018, 0.105), Vector3(0.029, 0.005, 0.004), INK)
+		for side in [-1, 1]:
+			rim(head_pivot, Vector3(side * 0.035, 0.018, 0.104), 0.026, 0.0035, INK)
+	elif palette_idx in [1, 4]:
+		oval(head_pivot, Vector3(0, 0.064, -0.098), Vector3(0.062, 0.066, 0.065), col_hair)
+		for side in [-1, 1]:
+			oval(head_pivot, Vector3(side * 0.083, 0.014, -0.024), Vector3(0.022, 0.111, 0.057), col_hair)
+	else:
+		disc(head_pivot, Vector3(0, 0.079, 0), 0.106, 0.044, col_jacket, Vector3.ZERO)
+		oval(head_pivot, Vector3(0, 0.06, 0.087), Vector3(0.091, 0.008, 0.080), col_jacket)
 	# Articulated Arms (shoulders at y = 0.86 + 0.48 = 1.34 m; forearms angle inward to hold parcel sides!)
 	left_shoulder = group(torso_pivot, "BahuKiri", Vector3(-0.195, 0.48, 0.0))
 	right_shoulder = group(torso_pivot, "BahuKanan", Vector3(0.195, 0.48, 0.0))
@@ -196,6 +214,7 @@ func _rebuild_mesh(p_idx: int) -> void:
 	add_finish(14.0)
 
 func arrive(cname: String, index := 0, slot := 0, delay := 0.0) -> void:
+	impatient = false
 	customer_name = cname
 	_rebuild_mesh(index)
 	slot_index = slot
@@ -225,6 +244,7 @@ func move_to(slot: int) -> void:
 		walk_phase = 0.0
 
 func snap_to_counter(cname: String, index := 0, slot := 0) -> void:
+	impatient = false
 	customer_name = cname
 	_rebuild_mesh(index)
 	slot_index = slot
@@ -349,6 +369,7 @@ func _apply_pose(_delta: float) -> void:
 			head_pivot.rotation.y = sin(react_timer * 20.0) * 0.28
 	else:
 		# WAITING: relaxed stance facing mechanic across the bench
+		mouth.scale.y = 1.0 + maxf(0.0, sin(idle_time * 19.0)) * 1.9 if idle_time < 1.6 else 1.0
 		left_hip.rotation.x = 0.0
 		right_hip.rotation.x = 0.0
 		left_knee.rotation.x = 0.0
@@ -359,3 +380,6 @@ func _apply_pose(_delta: float) -> void:
 		torso_pivot.rotation.y = sin(idle_time * 0.7) * 0.03
 		head_pivot.rotation.x = 0.08 + sin(idle_time * 1.4) * 0.03
 		head_pivot.rotation.y = sin(idle_time * 0.9) * 0.12
+		if impatient:
+			head_pivot.rotation.y += sin(idle_time * 3.5) * 0.42
+			right_hip.rotation.x = absf(sin(idle_time * 6.0)) * 0.09

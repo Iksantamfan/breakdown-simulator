@@ -183,3 +183,18 @@ func get_spec() -> Dictionary:
 			}
 		]
 	}
+
+func test_response(passed: bool, fault: String) -> void:
+	var light := OmniLight3D.new()
+	light.position = Vector3(0.13, 0.044, 0)
+	light.omni_range = 0.34
+	light.light_color = Color("fff1c2")
+	add_child(light)
+	var pulse := create_tween()
+	for i in range(8):
+		var power := 2.5 if passed else (0.0 if fault == "senter_mati" else 0.28)
+		if not passed and fault == "senter_kedip" and i % 2 == 0:
+			power = 2.2
+		pulse.tween_property(light, "light_energy", power, 0.16)
+	pulse.tween_property(light, "light_energy", 0.0, 0.22)
+	pulse.tween_callback(light.queue_free)
