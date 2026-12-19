@@ -41,7 +41,7 @@ func disc(p: Node3D, pos: Vector3, radius: float, depth: float, color: String, r
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
 	mesh.height = depth
-	mesh.radial_segments = 80 if radius > 0.4 else 32
+	mesh.radial_segments = 80 if radius > 0.045 else 32
 	mesh.rings = 1
 	return part(p, mesh, pos, color, rot)
 
@@ -49,7 +49,7 @@ func rim(p: Node3D, pos: Vector3, radius: float, width: float, color: String, ro
 	var mesh := TorusMesh.new()
 	mesh.inner_radius = radius - width
 	mesh.outer_radius = radius + width
-	mesh.rings = 96 if radius > 0.4 else 32
+	mesh.rings = 96 if radius > 0.045 else 32
 	mesh.ring_segments = 12
 	part(p, mesh, pos, color, rot)
 
@@ -63,7 +63,7 @@ func dome(p: Node3D, pos: Vector3, radius: float, height: float, color: String) 
 	part(p, mesh, pos, color)
 
 # A tileable height map shared by all coated surfaces in this model.
-func add_finish() -> void:
+func add_finish(tiling := 18.0) -> void:
 	var noise := FastNoiseLite.new()
 	noise.frequency = 0.32
 	noise.fractal_octaves = 3
@@ -77,4 +77,4 @@ func add_finish() -> void:
 			mat.normal_texture = grain
 			mat.normal_scale = 0.18 if key in [STEEL,BRASS,TEAL] else 0.29
 			mat.uv1_triplanar = true
-			mat.uv1_scale = Vector3.ONE*2.8
+			mat.uv1_scale = Vector3.ONE*tiling

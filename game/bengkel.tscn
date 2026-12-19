@@ -19,10 +19,10 @@ script = ExtResource("3")
 [node name="Camera" type="Camera3D" parent="."]
 script = ExtResource("6")
 current = true
-fov = 36.5
-near = 0.03
-position = Vector3(0.5, 2.18, 5.55)
-rotation_degrees = Vector3(-10.5, 5.15, 0)
+fov = 48.0
+near = 0.015
+position = Vector3(0.02, 0.25, 0.52)
+rotation_degrees = Vector3(-13.8, 2.0, 0)
 
 [node name="Sound" type="Node" parent="."]
 script = ExtResource("5")
