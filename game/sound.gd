@@ -11,8 +11,10 @@ func _ready() -> void:
 		["tray",1050,0.135,0.04,2],["lift",175,0.13,0.19,1],
 		["slip",240,0.09,0.33,2],["done",520,0.16,0.02,3],
 		["coin",860,0.10,0.03,2],["lock",330,0.07,0.2,1],
-		["shutter",760,0.032,0.42,2],["vent",145,0.18,0.68,1]]:
+		["seat", 760, 0.032, 0.55, 1], ["snap", 310, 0.066, 0.30, 1],
+		["dry", 195, 0.036, 0.45, 2], ["shutter",760,0.032,0.42,2],["vent",145,0.18,0.68,1]]:
 		clips[entry[0]] = synth(entry[1],entry[2],entry[3],entry[4])
+	synthesize_alarm()
 	ambience()
 
 func synth(hz: float, decay: float, noise: float, count: int) -> AudioStreamWAV:
@@ -39,11 +41,32 @@ func synth(hz: float, decay: float, noise: float, count: int) -> AudioStreamWAV:
 	wav.data = data
 	return wav
 
-func play(key: String) -> void:
+# Two slightly detuned bells, each with an inharmonic overtone.
+func synthesize_alarm() -> void:
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = 22050
+	var data := PackedByteArray()
+	data.resize(2 * int(1.65 * wav.mix_rate))
+	for i in range(data.size() / 2):
+		var t := float(i) / wav.mix_rate - 0.047
+		var sample := 0.0
+		for hit in range(10):
+			var age := t - hit * 0.117
+			if age < 0:
+				break
+			var phase := TAU * age * (1070 if hit % 2 else 860)
+			sample += (sin(phase) + 0.37 * sin(phase * 2.71)) * smoothstep(0, 0.002, age) * exp(-age * 10.5)
+		data.encode_s16(i * 2, int(sample * 3800))
+	wav.data = data
+	clips["alarm"] = wav
+
+func play(key: String, pitch := 1.0) -> void:
 	var player := AudioStreamPlayer.new()
 	add_child(player)
 	player.bus = &"SFX"
 	player.volume_db = -5 if key == "turn" else -2
+	player.pitch_scale = pitch
 	player.stream = clips[key]
 	player.finished.connect(player.queue_free)
 	player.play()

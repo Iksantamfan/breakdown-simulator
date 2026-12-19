@@ -64,6 +64,10 @@ static func accent_button(parent: Control, value: String, bounds: Rect2, px := 1
 		normal.set_border_width_all(1)
 		normal.border_color = Color(CREAM, 0.9)
 		b.add_theme_stylebox_override("normal", normal)
+		for state in ["hover", "pressed"]:
+			var active := normal.duplicate() as StyleBoxFlat
+			active.bg_color = MINT.lightened(0.15) if state == "hover" else MINT.darkened(0.12)
+			b.add_theme_stylebox_override(state, active)
 		b.add_theme_color_override("font_color", Color("0d2420"))
 		b.add_theme_color_override("font_hover_color", Color("0d2420"))
 		b.add_theme_color_override("font_pressed_color", Color("0d2420"))

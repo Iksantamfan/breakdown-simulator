@@ -19,13 +19,26 @@ func _initialize() -> void:
 	run.call_deferred()
 
 func check_layout(s: Service) -> void:
-	ui.refresh_service(s.order, 9999, s.status_text())
+	ui.refresh_service(s.order, 9999)
 	await process_frame
 	var context := "%s %s" % [s.order.fault_id, s.phase()]
+	var card := Rect2(Vector2.ZERO, ui.service_card.size)
+	check(Rect2(0, 0, 1280, 720).encloses(ui.service_card.get_rect()), context + " card")
+	var occupied: Array[Rect2] = []
+	for node in ui.service_card.get_children():
+		if not node.visible or node in [ui.service_buttons, ui.service_patience_fill]:
+			continue
+		var rect: Rect2 = node.get_rect()
+		check(card.encloses(rect), context + " overflow " + str(node.name) + str(rect) + str(node.get("text")))
+		for other in occupied:
+			check(not other.intersects(rect), context + " overlap " + str(rect) + str(other))
+		occupied.append(rect)
 	for button in ui.service_buttons.get_children():
-		check(button.size.x <= 269 and button.size.y <= 40, context + " button " + button.text)
-	for row in [[ui.service_complaint, 59], [ui.service_status, 44], [ui.service_pay, 22]]:
-		check(row[0].size.y <= row[1] and row[0].size.x <= 269, context + " overflow " + row[0].text)
+		var rect := Rect2(ui.service_buttons.position + button.position, button.size)
+		check(card.encloses(rect) and button.size.y >= 52, context + " button " + button.text)
+		for other in occupied:
+			check(not other.intersects(rect), context + " overlap " + button.text)
+		occupied.append(rect)
 	layouts += 1
 
 func run() -> void:

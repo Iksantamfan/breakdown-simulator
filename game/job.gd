@@ -85,6 +85,9 @@ var step := 0
 var tool := 0
 var elapsed := 0.0
 var held := false
+# Hanya order pengenalan. Satu tahan dapat melanjutkan satu sisi urutan.
+var first_clock := false
+var focus_goal := 1.0
 var reduced := false
 var clean := true
 var no_wrong_tool := true
@@ -281,7 +284,7 @@ func select_item(index: int) -> void:
 	final_active = false
 	load_item(index)
 	progress.save()
-	ui.message("Memuat %s di meja kerja." % item_spec.get("name", "barang"))
+	ui.message("")
 	sfx.play("tool")
 
 func _current_part_spec() -> Dictionary:
@@ -375,7 +378,8 @@ func update_job() -> void:
 
 func _menu_open() -> bool:
 	return (
-		ui.overlay.visible
+		ui.drawer_open
+		or ui.overlay.visible
 		or ui.catalog.visible
 		or (ui.skill_panel != null and ui.skill_panel.visible)
 		or (ui.leaderboard_panel != null and ui.leaderboard_panel.visible)
@@ -512,14 +516,18 @@ func repair() -> void:
 # --- Bengkel servis pelanggan ---
 
 func start_service_order() -> void:
+	first_clock = false
+	ui.drawer_open = false
 	visitor.hide_customer()
 	ui.detail.clear()
 	service_damage = null
 	if final_active or not service.is_service_item(current_item_index):
 		service.order = {}
-		ui.refresh_service({}, progress.balance, "")
+		ui.refresh_service({}, progress.balance)
 		return
 	var order := service.start(current_item_index, progress.service_seq, item_spec)
+	first_clock = current_item_index == 0 and progress.service_seq == 0 and not progress.customer_order.get("accepted", false)
+	order.intro = first_clock
 	order.pay = progress.workshop_pay(order.pay)
 	order.xp = progress.workshop_xp(order.xp)
 	order.expert_bonus = 25 if progress.has_skill("master_appraiser") else 0
@@ -543,8 +551,8 @@ func start_service_order() -> void:
 		order.customer_name = service.CUSTOMER_NAMES[palette]
 		visitor.arrive(order.customer_name, palette, 3)
 	_spawn_service_damage()
-	ui.refresh_service(service.order, progress.balance, service.status_text())
-	ui.message("Mulai dengan tes fungsi di kartu pelanggan.")
+	ui.refresh_service(service.order, progress.balance)
+	ui.message("")
 
 func _damage_material(color: String) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
@@ -659,8 +667,8 @@ func on_service_action(action: String, arg: String) -> void:
 			if result == "":
 				return
 			_test_feedback(false)
-			ui.message("Pilih dugaan atau gunakan waktu untuk menyingkirkan satu pilihan.")
-			sfx.play("shutter")
+			ui.message("")
+			sfx.play("dry" if first_clock else "shutter")
 		"compare":
 			if not service.compare():
 				ui.message("Waktu tidak cukup untuk uji pembanding.")
@@ -668,11 +676,11 @@ func on_service_action(action: String, arg: String) -> void:
 			order_elapsed += service.order.comparison_seconds
 			if service.order.get("counter", false):
 				progress.customer_order.time_left = service.order.patience_left
-			ui.message("Hasil pembanding menyingkirkan satu dugaan.")
+			ui.message("")
 			sfx.play("lock")
 		"diagnose":
 			if service.diagnose(arg):
-				ui.message("Pilihan: %s" % service.diagnosis_label())
+				ui.message("")
 				sfx.play("tool")
 		"sortir":
 			var selected := service.candidate(service.order.diagnosis)
@@ -691,11 +699,11 @@ func on_service_action(action: String, arg: String) -> void:
 				progress.balance -= int(res.get("cost", 0))
 				ui.detail.clear()
 				_sync_service_damage()
-				if bool(res.get("correct", false)):
-					ui.message("%s selesai. Pasang lagi, lalu tes akhir." % str(res.get("label", "")))
-				else:
-					ui.message("%s diganti, tapi komponen itu terlihat sehat. Pasang lagi dan tes akhir." % str(res.get("label", "")))
-				sfx.play("coin")
+				ui.message("")
+				sfx.play("snap")
+				if first_clock:
+					tool = REQUIRED[part]
+					ui.select(tool)
 		"final_test":
 			if service.phase() != "tes_akhir":
 				return
@@ -719,17 +727,10 @@ func on_service_action(action: String, arg: String) -> void:
 			if actor != null:
 				actor.leave(bool(result.get("success", false)))
 			_sync_reputation_board()
-			if bool(result.get("success", false)):
-				var next := current_item_index + 1
-				if next == progress.PLAYABLE_COUNT and progress.is_final_unlocked():
-					ui.message("Tantangan final terbuka. Mulai dari Papan.")
-				elif next < progress.PLAYABLE_COUNT and progress.is_item_unlocked(next):
-					ui.message("Berikutnya: %s. Saldo bengkel %d Sekrup." % [progress.ITEMS[next], progress.balance])
-				elif next < progress.PLAYABLE_COUNT:
-					ui.message("Untuk membuka %s: %s" % [progress.ITEMS[next], progress.lock_label(next)])
-				sfx.play("done")
+			ui.message("")
+			if result.success:
+				sfx.play("alarm" if current_item_index == 0 else "done")
 			else:
-				ui.message("%s Bayaran 0 Sekrup, Rep %+d." % [str(result.get("text", "")), int(result.get("rep", 0))])
 				sfx.play("slip")
 		"next":
 			if service.active():
@@ -746,7 +747,7 @@ func on_service_action(action: String, arg: String) -> void:
 			progress.save()
 			return
 	ui.refresh()
-	ui.refresh_service(service.order, progress.balance, service.status_text())
+	ui.refresh_service(service.order, progress.balance)
 	update_job()
 	progress.save()
 
@@ -763,10 +764,11 @@ func expire_service_order() -> void:
 	state = State.DONE
 	ui.guide = false
 	ui.quest.subtitle.text = "Waktu habis"
-	ui.message(str(result.get("text", "")))
+	ui.message("")
 	sfx.play("slip")
 	ui.refresh()
-	ui.refresh_service(service.order, progress.balance, service.status_text())
+	ui.refresh_service(service.order, progress.balance)
+	show_mode()
 	progress.save()
 
 func next_mode() -> void:
@@ -795,18 +797,18 @@ func begin() -> void:
 		return
 	if service.active():
 		if service.phase() == "bongkar" and service.order.diagnosis == "":
-			ui.message("Pilih dugaan di kartu servis sebelum bongkar.")
+			ui.message("")
 			return
 		if service.phase() == "tes":
-			ui.message("Tes fungsi dulu dari kartu order, biar tahu gejalanya.")
+			ui.message("")
 			sfx.play("vent")
 			return
 		if service.phase() == "perbaiki":
-			ui.message("Komponen sudah terbuka. Pilih dugaan dan perbaiki dari kartu order.")
+			ui.message("")
 			sfx.play("vent")
 			return
 		if service.phase() == "tes_akhir":
-			ui.message("Jalankan tes akhir dari kartu order.")
+			ui.message("")
 			return
 	if state == State.DONE:
 		step = 0
@@ -864,8 +866,10 @@ func begin() -> void:
 		ui.hint.text = "Tetap tahan"
 	else:
 		ui.hint.text = "Tahan atau putar ke kiri" if step < half else "Tahan atau putar ke kanan"
-	var duration := 0.52 + 0.24 * absf(wrapf(camera.yaw, -PI, PI))
-	await camera.zoom(1, duration)
+	# A flat cover needs little camera travel. Keep full contact framing for screws.
+	var duration := 0.20 + 0.11 * absf(wrapf(camera.yaw, -PI, PI))
+	focus_goal = 1.0 if _is_rotary() or camera.mode == 0 else 0.46
+	await camera.zoom(focus_goal, duration)
 	if not held:
 		rollback()
 		return
@@ -907,6 +911,8 @@ func begin() -> void:
 		clock.apply_step_visuals(step, item_flags)
 	elif not _is_rotary():
 		sfx.play("lift")
+	else:
+		sfx.play("seat")
 
 func release() -> void:
 	held = false
@@ -987,10 +993,11 @@ func pose() -> void:
 			hand.connect_arm()
 		return
 	if state == State.FOCUS:
+		var reach := clampf(camera.focus / focus_goal, 0.0, 1.0)
 		if step >= half and valid_tool():
-			piece.global_transform = transfer(original, raised(), camera.focus)
-		hand.approach = (1.0 - camera.focus) * 0.05
-		hand.follow(parked.interpolate_with(piece.global_transform, camera.focus), 0)
+			piece.global_transform = transfer(original, raised(), reach)
+		hand.approach = (1.0 - reach) * 0.05
+		hand.follow(parked.interpolate_with(piece.global_transform, reach), 0)
 	elif state == State.RETURN:
 		hand.approach = (1.0 - camera.focus) * 0.06
 		hand.follow(parked.interpolate_with(original, camera.focus), 0)
@@ -1004,7 +1011,11 @@ func work(delta: float) -> void:
 	var valid := valid_tool()
 	var wrong_limit: float = progress.wrong_tool_limit(_is_fragile())
 	if not manual:
-		fraction = minf(elapsed / (progress.duration(tool, _is_heavy()) if valid else wrong_limit), 1)
+		var seconds := progress.duration(tool, _is_heavy())
+		seconds *= 0.50 if _is_rotary() else (0.45 if _is_heavy() else 0.32)
+		if first_clock and step >= ORDER.size() / 2:
+			seconds *= 0.72
+		fraction = minf(elapsed / (maxf(seconds, 0.18) if valid else wrong_limit), 1)
 	ui.fraction = fraction
 	var half := ORDER.size() / 2
 	if valid:
@@ -1017,7 +1028,7 @@ func work(delta: float) -> void:
 			piece.rotate_object_local(Vector3.BACK, angle)
 			if int(fraction * 5) > last_tick:
 				last_tick = int(fraction * 5)
-				sfx.play("turn")
+				sfx.play("turn", 0.88 + fraction * 0.32)
 		camera.turn_phase = fraction
 	if fraction < 1:
 		return
@@ -1058,13 +1069,13 @@ func move_piece() -> void:
 			piece.global_transform = transfer(raised(), slot, t)
 			camera.track_point = piece.global_position
 			camera.tracking = t
-		, 0.0, 1.0, 0.64)
+		, 0.0, 1.0, 0.30 if _is_large() else 0.22)
 		await tween.finished
 		piece.global_transform = slot
 	else:
 		piece.global_transform = mounting[part]
 	original = piece.global_transform
-	sfx.play("tray" if remove and not _is_large() else "lock")
+	sfx.play("tray" if remove and not _is_large() else "snap", 0.96 + (step % 4) * 0.05)
 	step += 1
 	progress.record_daily_step()
 	var set_flag := str(ps.get("sets_flag", ""))
@@ -1159,13 +1170,13 @@ func move_piece() -> void:
 			service.set_phase("perbaiki")
 			_sync_service_damage()
 			ui.inspect_part(service_damage.get_parent(), service_damage, service.order.evidence)
-			ui.refresh_service(service.order, progress.balance, service.status_text())
-			ui.message("Komponen terbuka. Kerusakan terlihat, cocokkan dengan dugaanmu.")
+			ui.refresh_service(service.order, progress.balance)
+			ui.message("")
 			sfx.play("lock")
 		if step == ORDER.size():
 			service.set_phase("tes_akhir")
-			ui.refresh_service(service.order, progress.balance, service.status_text())
-			ui.message("Terpasang lagi. Tes akhir di depan pelanggan.")
+			ui.refresh_service(service.order, progress.balance)
+			ui.message("")
 		progress.save()
 		return_home()
 		return
@@ -1233,6 +1244,7 @@ func move_piece() -> void:
 	return_home()
 
 func rollback() -> void:
+	held = false
 	state = State.MOVE
 	var piece: Node3D = clock.pieces[part]
 	var current := piece.global_transform
@@ -1251,10 +1263,17 @@ func return_home() -> void:
 	$Workshop.crane_assist(false)
 	ui.guide = false
 	ui.fraction = 0
-	await camera.zoom(0, 0.62 + 0.2 * absf(wrapf(camera.yaw, -PI, PI)))
+	await camera.zoom(0, 0.18 + 0.09 * absf(wrapf(camera.yaw, -PI, PI)))
 	camera.tracking = 0.0
 	camera.update_view(0)
+	var advance: bool = first_clock and not ui.broken and step > 0 and step < ORDER.size() and service.phase() in ["bongkar", "pasang"]
+	if advance:
+		tool = REQUIRED[part]
+		ui.select(tool)
 	update_job()
+	# Never restart on a cancelled gesture, a manual turn or an inspection.
+	if advance and held and gesture.working and not manual and state == State.READY:
+		begin()
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and is_node_ready():

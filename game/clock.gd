@@ -3,6 +3,8 @@ extends "res://game/item_base.gd"
 # Metric scale: 1 unit = 1 meter. Case diameter 18 cm, total height ~23.5 cm.
 const S := 0.10
 
+var bells: Array[Node3D] = []
+var striker: Node3D
 var second_hand: Node3D
 var alarm_spring: Node3D
 
@@ -19,14 +21,16 @@ func _ready() -> void:
 		disc(foot, Vector3.ZERO, 0.075 * S, 0.35 * S, BRASS, Vector3.ZERO)
 		disc(foot, Vector3(0, -0.17, 0) * S, 0.09 * S, 0.035 * S, INK, Vector3.ZERO)
 		var bell := group(self, "Bel", Vector3(s * 0.56, 0.85, 0) * S)
+		bells.append(bell)
 		bell.rotation_degrees.z = -s * 31
 		disc(bell, Vector3(0, 0.01, 0) * S, 0.045 * S, 0.66 * S, BRASS, Vector3.ZERO)
 		dome(bell, Vector3.ZERO, 0.38 * S, 0.30 * S, TEAL)
 		rim(bell, Vector3.ZERO, 0.38 * S, 0.024 * S, BRASS, Vector3.ZERO)
 		disc(bell, Vector3(0, 0.32, 0) * S, 0.07 * S, 0.06 * S, BRASS, Vector3.ZERO)
 		pieces.append(screw(Vector3(s * 0.61, 0.50, 0.44) * S, 0.066 * S))
-	disc(self, Vector3(0, 1, 0) * S, 0.026 * S, 0.26 * S, STEEL, Vector3.ZERO)
-	disc(self, Vector3(0, 1.12, 0) * S, 0.072 * S, 0.24 * S, BRASS, Vector3(0, 0, 90))
+	striker = group(self, "Pemukul", Vector3(0, 0.89, 0) * S)
+	disc(striker, Vector3(0, 0.11, 0) * S, 0.026 * S, 0.26 * S, STEEL, Vector3.ZERO)
+	disc(striker, Vector3(0, 0.23, 0) * S, 0.072 * S, 0.24 * S, BRASS, Vector3(0, 0, 90))
 	gear(Vector3(-0.26, 0.03, 0.33) * S, 0.34 * S)
 	gear(Vector3(0.31, 0.16, 0.33) * S, 0.23 * S)
 	gear(Vector3(0.23, -0.31, 0.33) * S, 0.21 * S)
@@ -252,6 +256,18 @@ func movement() -> void:
 		box(rear, Vector3(0, -0.37 + 0.022 * i, 0.08) * S, Vector3(0.17, 0.01, 0.007) * S, INK)
 
 func test_response(passed: bool, fault: String) -> void:
+	# A weak, isolated click before repair. Alternating bell strikes after.
+	var swing := create_tween()
+	var strikes := 10 if passed else 1
+	for i in range(strikes):
+		var side := -1 if i % 2 == 0 else 1
+		var bell := bells[i % 2]
+		var rest := bell.rotation.z
+		swing.tween_property(striker, "rotation:z", -side * (0.63 if passed else 0.13), 0.047)
+		if passed:
+			swing.tween_property(bell, "rotation:z", rest + side * 0.115, 0.025)
+			swing.tween_property(bell, "rotation:z", rest, 0.045).set_trans(Tween.TRANS_BACK)
+	swing.tween_property(striker, "rotation:z", 0.0, 0.08)
 	var tween := create_tween()
 	for tick in range(6):
 		if passed or fault != "clock_jarum_macet":

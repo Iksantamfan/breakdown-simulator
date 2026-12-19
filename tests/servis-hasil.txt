@@ -1,3 +1,15 @@
+first_minute.gd (exit 0)
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+1.53s  Tes alarm
+3.57s  Per pegas putus
+Hold to perbaiki  4.80s
+10.70s  Ganti sekarang
+Hold to tes_akhir  3.22s
+15.75s  Tes akhir
+17.78s  Order berikutnya
+PASS: first order pointer test
+
 smoke_catalog.gd (exit 0)
 Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
 
@@ -29,7 +41,7 @@ OK: statistik servis sukses tercatat
 OK: order berikutnya bisa dimulai
 OK: order 2 barang korek gas terbuka setelah jam selesai
 OK: order 2 tes fungsi
-OK: diagnosis salah dipilih: Kunci pengaman macet
+OK: diagnosis salah dipilih: Batu api habis
 OK: order 2 fase perbaiki
 OK: order 2 komponen sehat diganti
 OK: order 2 biaya komponen sehat hangus
@@ -93,17 +105,3 @@ Checked all 10 Tier 5 extreme items (41-50): grounding, 6 parts, unique challeng
 Checked Final Challenge (3 rounds), Ending Screen & Local Leaderboard (50 items + total score)
 Checked permanent user:// Save v5 and automatic reload (50 items, Markas Lv. 5, Final, Leaderboard, 50/50 rare trophies)
 PASS: workshop phase 5 final smoke test
-
-render_service.gd (exit 0)
-Render servis-order err 0
-Render servis-uji err 0
-Render servis-diagnosis err 0
-Render servis-obeng err 0
-Render servis-rusak err 0
-Render servis-tes-akhir err 0
-Render servis-dibayar err 0
-Render servis-konter err 0
-Render servis-teleskop err 0
-Render servis-radio err 0
-Render servis-radio-inspeksi err 0
-Render servis-gagal err 0

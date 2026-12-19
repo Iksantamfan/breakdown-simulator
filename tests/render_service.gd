@@ -26,7 +26,11 @@ func play_step() -> void:
 	while job.state != job.State.HOLD:
 		await process_frame
 	if job.current_item_index == 0 and job.step == 0:
+		while job.state == job.State.HOLD and job.fraction < 0.3:
+			await process_frame
 		await snap("servis-obeng")
+	if job.current_item_index == 0 and job.step == 3:
+		await snap("servis-poros")
 	while job.state not in [job.State.READY, job.State.DONE]:
 		await process_frame
 	job.release()
@@ -78,7 +82,9 @@ func run() -> void:
 	job.camera.switch(0)
 	job.show_mode()
 	await create_timer(6.0).timeout
+	job.ui.toggle_drawer()
 	await snap("servis-konter")
+	job.ui.toggle_drawer()
 	job.camera.switch(1)
 	job.show_mode()
 	job.on_service_action("test", "")

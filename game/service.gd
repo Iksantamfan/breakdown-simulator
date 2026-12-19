@@ -345,7 +345,7 @@ func apply_fix(balance: int) -> Dictionary:
 	}
 
 func tick(delta: float) -> bool:
-	if not active() or (phase() == "tes" and not order.get("counter", false)):
+	if not active() or order.get("intro", false) or (phase() == "tes" and not order.get("counter", false)):
 		return false
 	order["patience_left"] = maxf(0.0, float(order.get("patience_left", 0.0)) - delta)
 	return float(order["patience_left"]) <= 0.0

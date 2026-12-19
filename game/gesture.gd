@@ -2,7 +2,7 @@ extends Node
 
 # First contact owns the gesture. A drag before dwell orbits, after dwell it turns the screw.
 # Two simultaneous contacts pinch-zoom smoothly in any camera mode.
-const DWELL := 0.18
+const DWELL := 0.13
 var owner_id := -1
 var start := Vector2.ZERO
 var last := Vector2.ZERO
@@ -21,7 +21,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var down: bool = event.pressed and not event.canceled
 		if down:
-			if owner_id >= 0 and event.index != owner_id and job.ui.mode_button.get_global_rect().has_point(event.position):
+			if owner_id >= 0 and event.index != owner_id and job.ui.mode_button.is_visible_in_tree() and job.ui.mode_button.get_global_rect().has_point(event.position):
 				job.next_mode()
 				get_viewport().set_input_as_handled()
 				return
